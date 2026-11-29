@@ -3,6 +3,7 @@ const { getChannelConfig } = require('../utils/channel-config.js');
 const { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU } = require('../utils/emojis.js');
 const { ROLLING_RATE, isDecemberJst, isNewYearJst } = require('../utils/gacha.js');
 const gachaCollection = require('../utils/gacha-collection.js');
+const activity = require('../utils/activity-ring.js');
 
 // リアクション用：Discordが確実に認識できる '名前:ID' 形式（絵文字の一覧は emojis.js にまとめてある）
 // 通常のリアクションは UYUYU_EMOJIS から選ぶ。rolling_uyuyu は下記の抽選に当たったときだけ付ける
@@ -42,6 +43,8 @@ module.exports = {
         // 2. 設定ファイル（config-channels.json）から、このチャンネルが無効化されていないか確認
         const disabledChannels = getChannelConfig()[message.guild.id]?.disableAutoReact || [];
         if (disabledChannels.includes(message.channel.id)) return;
+
+        activity.record('event:uyuyu-react');
 
         // 3. 絵文字ランダム選出とリアクション処理
         // 低確率（ROLLING_RATE）で rolling_uyuyu に変化する（図鑑の条件ドロップ「見える版」）。

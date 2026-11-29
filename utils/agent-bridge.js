@@ -5,6 +5,7 @@
 //  - 既存の Express サーバー（index.js の app.listen の戻り値）に相乗りする
 const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
+const activity = require('./activity-ring.js');
 
 const AGENT_PATH = '/agent';
 const HEARTBEAT_TIMEOUT_MS = 90_000;
@@ -51,12 +52,14 @@ function attach(server) {
         ws.isAlive = true;
         state = 'stopped';
         console.log(`[Agent Bridge] 自宅PCが接続しました（接続元: ${from}）。`);
+        activity.record('bridge:connect');
 
         ws.on('pong', () => { ws.isAlive = true; });
         ws.on('message', (raw) => {
             let msg;
             try { msg = JSON.parse(raw); } catch { return; }
             ws.lastSeen = Date.now();
+            if (msg.type !== 'heartbeat') activity.record(`bridge:${msg.type}`);
             if (msg.type === 'heartbeat') {
                 // プロキシは ping/pong を途中で処理してしまうことがあるため、データとして生存確認をやり取りする
                 ws.supportsHeartbeat = true;
