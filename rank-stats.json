@@ -34,6 +34,16 @@
       },
       "voiceSeconds": {},
       "voiceSessions": {}
+    },
+    "1425786331661078600": {
+      "messages": {},
+      "voiceSeconds": {},
+      "voiceSessions": {
+        "986991576943325204": {
+          "channelId": "1553407844605362267",
+          "joinedAt": 1795967768734
+        }
+      }
     }
   }
 }
