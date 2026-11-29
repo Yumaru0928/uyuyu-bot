@@ -182,6 +182,80 @@ setInterval(() => {
 }, MEMORY_LOG_INTERVAL_MS);
 
 // ===================================================
+// メモリ急増のウォッチドッグ（5秒間隔）
+//   2026-11-29 の OOM では、external が 6.4MB→79.6MB に跳ねた記録の
+//   直後、12秒以内に 512MB を超えて再起動した。1分間隔の記録と
+//   「1分で+80MB／合計400MB」の条件では、跳ね始め（+73MB）を
+//   すり抜けて内訳が残らなかった。そこで短い間隔で軽く見張り、
+//   跳ね始めの瞬間にプロセス別内訳と external を残す。
+//   通常時はログを出さない（サンプリングだけ）。
+// ===================================================
+const MEMORY_WATCH_INTERVAL_MS = 5 * 1000;
+const MEMORY_WATCH_JUMP_BYTES = 30 * 1024 * 1024; // 5秒でこれ以上増えたら内訳を出す
+const MEMORY_WATCH_EXTERNAL_BYTES = 50 * 1024 * 1024; // external がこれを超えたら内訳を出す（跨いだ時だけ）
+const MEMORY_WATCH_TOTAL_BYTES = 250 * 1024 * 1024; // 合計がこれを超えたら内訳を出す（跨いだ時だけ）
+const MEMORY_WATCH_DUMP_COOLDOWN_MS = 30 * 1000;
+let lastWatchSample = null; // { totalBytes, externalBytes }
+let lastWatchDumpAt = 0;
+
+// アクティブなハンドルの種類と数（ソケットやファイルが増えていないかを見る目安）
+function activeHandleSummary() {
+    try {
+        const counts = {};
+        for (const handle of process._getActiveHandles()) {
+            const name = handle?.constructor?.name || 'unknown';
+            counts[name] = (counts[name] || 0) + 1;
+        }
+        return Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, count]) => `${name}:${count}`)
+            .join(' ');
+    } catch {
+        return '取得できず';
+    }
+}
+
+function checkMemoryWatchdog() {
+    const usage = process.memoryUsage();
+    const containerBytes = readContainerMemoryBytes();
+    const totalBytes = containerBytes ?? usage.rss;
+    const prev = lastWatchSample;
+    lastWatchSample = { totalBytes, externalBytes: usage.external };
+    if (!prev) return;
+
+    const reasons = [];
+    const jumpBytes = totalBytes - prev.totalBytes;
+    if (jumpBytes >= MEMORY_WATCH_JUMP_BYTES) {
+        reasons.push(`+${(jumpBytes / 1024 / 1024).toFixed(1)}MB in 5s`);
+    }
+    if (prev.externalBytes < MEMORY_WATCH_EXTERNAL_BYTES && usage.external >= MEMORY_WATCH_EXTERNAL_BYTES) {
+        reasons.push(`external ${(usage.external / 1024 / 1024).toFixed(1)}MB`);
+    }
+    if (prev.totalBytes < MEMORY_WATCH_TOTAL_BYTES && totalBytes >= MEMORY_WATCH_TOTAL_BYTES) {
+        reasons.push(`total ${(totalBytes / 1024 / 1024).toFixed(1)}MB`);
+    }
+    if (!reasons.length) return;
+
+    const now = Date.now();
+    if (now - lastWatchDumpAt < MEMORY_WATCH_DUMP_COOLDOWN_MS) return;
+    lastWatchDumpAt = now;
+
+    const mb = bytes => (bytes / 1024 / 1024).toFixed(1);
+    const tops = topProcessesByRss(5)
+        .map(p => `${p.name}(pid ${p.pid}) ${mb(p.rssBytes)}MB`)
+        .join(' / ');
+    console.log(`[MemorySpike] (${reasons.join(', ')}) rss ${mb(usage.rss)}MB / heapUsed ${mb(usage.heapUsed)}MB / external ${mb(usage.external)}MB${containerBytes === null ? '' : ` / container ${mb(containerBytes)}MB`} top: ${tops || '取得できず'} handles: ${activeHandleSummary()}`);
+}
+
+setInterval(() => {
+    try {
+        checkMemoryWatchdog();
+    } catch (error) {
+        console.error('[Memory] ウォッチドッグで失敗しました:', error);
+    }
+}, MEMORY_WATCH_INTERVAL_MS).unref();
+
+// ===================================================
 // ★ ② client が定義されたあとに各種イベントを読み込む
 // ===================================================
 const messageDeleteEvent = require('./events/delete-message-log.js');
