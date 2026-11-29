@@ -36,6 +36,7 @@ const { WebSocketServer } = require('ws');
 const game = require('./mahjong-game.js');
 const { baseUrl } = require('./notify/common.js');
 const { UYUYU_EMOJIS } = require('./emojis.js');
+const botRarity = require('./mahjong-bot-rarity.js');
 const gachaCollection = require('./gacha-collection.js');
 const mahjongHistory = require('./mahjong-history-store.js');
 
@@ -90,6 +91,22 @@ function botSlot(name) {
   const e = UYUYU_EMOJIS[crypto.randomInt(UYUYU_EMOJIS.length)];
   const icon = e ? `https://cdn.discordapp.com/emojis/${e.id}.png?size=64` : null;
   return { ws: null, user: { id: 'BOT', name, guest: false }, bot: true, icon };
+}
+
+// レアリティ連動モード: Bot 席に絵文字と強さを抽選して割り当て、アイコンも差し替える
+// （アイコンの絵文字のレアリティを見れば、その Bot の強さが分かるようにする）
+function drawSlotRarity(slot) {
+  const d = botRarity.drawBotRarity();
+  slot.botRarity = { name: d.name, id: d.id, rarity: d.rarity, level: d.level };
+  slot.icon = d.icon;
+}
+
+function drawRoomRarity(room) {
+  for (const slot of room.slots) if (slot && slot.bot) drawSlotRarity(slot);
+}
+
+function clearRoomRarity(room) {
+  for (const slot of room.slots) if (slot && slot.bot) delete slot.botRarity;
 }
 
 // 席のアイコンURL：Bot はうゆゆ絵文字、人間は Discord アバター（無ければデフォルトアバター）
@@ -149,7 +166,7 @@ function makeRoom({ mode, createdVia, hooks = null }) {
     botTimer: null, callTimer: null, roundTimer: null,
     waitingTimer: null, finishedTimer: null, turnTimer: null,
     rules: game.normalizeRules(), // 対局前設定
-    botLevel: 'normal', // Bot の強さ（weak/normal/strong。ロビーでホストが変更）
+    botLevel: 'normal', // Bot の強さ設定（weak/normal/strong/rarity=レアリティ連動。ロビーでホストが変更）
     timePreset: '5+20', // 持ち時間プリセット
     timeBank: [20000, 20000, 20000], // 席ごとの秒読みバンク残量（ms、対局の席番号）
     clock: null, // 手番時計 { seat, startedAt, deadline, key }
@@ -316,7 +333,7 @@ function attach(server, { verifyToken = null } = {}) {
       const mm = room.match;
       let tile = mm.lastDrawn;
       if (tile === null || tile === undefined) {
-        const act = game.botChoosePlay(mm, seat, room.botLevel);
+        const act = game.botChoosePlay(mm, seat, botLevelFor(room, seat));
         tile = act && act.tile !== undefined ? act.tile : game.legalPlay(mm, seat).discards[0];
       }
       if (tile !== null && tile !== undefined) game.applyDiscard(mm, seat, tile, {});
@@ -373,6 +390,16 @@ function attach(server, { verifyToken = null } = {}) {
     return slot.bot || !slot.ws || slot.auto; // Bot 席・切断中・代走 ON の席は代行
   }
 
+  // その席（対局の席番号）に適用する Bot の強さ。
+  // レアリティ連動では Bot ごとに抽選した強さを使い、抽選対象でない席
+  // （代走・切断中の人間席）は 'normal' で代行する。それ以外は部屋の固定設定どおり
+  function botLevelFor(room, seat) {
+    if (room.botLevel !== 'rarity') return room.botLevel;
+    const slot = room.slots[room.playerSeats[seat]];
+    if (slot && slot.bot && slot.botRarity) return slot.botRarity.level;
+    return 'normal';
+  }
+
   function pump(room) {
     if (!rooms.has(room.code) || room.phase !== 'playing' || !room.match) return;
     const m = room.match;
@@ -416,7 +443,7 @@ function attach(server, { verifyToken = null } = {}) {
 
   function doBotPlay(room, seat) {
     const m = room.match;
-    const act = game.botChoosePlay(m, seat, room.botLevel);
+    const act = game.botChoosePlay(m, seat, botLevelFor(room, seat));
     if (act.type === 'tsumo') game.applyTsumo(m, seat);
     else if (act.type === 'kyuushu') game.applyKyuushu(m, seat);
     else if (act.type === 'nuki') game.applyNuki(m, seat);
@@ -438,7 +465,7 @@ function attach(server, { verifyToken = null } = {}) {
         if (room.match.call.responses[seat] === undefined) {
           const opts = room.match.call.options[seat];
           // 代行はロンだけ拾い、鳴きはパス（切断中の席を勝手に開かせない）
-          const action = room.slots[room.playerSeats[seat]].bot ? game.botChooseCall(room.match, seat, room.botLevel) : (opts.ron ? 'ron' : 'pass');
+          const action = room.slots[room.playerSeats[seat]].bot ? game.botChooseCall(room.match, seat, botLevelFor(room, seat)) : (opts.ron ? 'ron' : 'pass');
           game.applyCallResponse(room.match, seat, action);
           maybeResolveCall(room);
         }
@@ -549,6 +576,8 @@ function attach(server, { verifyToken = null } = {}) {
       const j = Math.floor(Math.random() * (i + 1));
       [room.playerSeats[i], room.playerSeats[j]] = [room.playerSeats[j], room.playerSeats[i]];
     }
+    // レアリティ連動は対局ごとに Bot の絵文字と強さを引き直す
+    if (room.botLevel === 'rarity') drawRoomRarity(room);
     room.match = game.createMatch({ length: room.length, rules: room.rules });
     game.enableRecord(room.match); // 対戦履歴（リプレイ）用に牌山と全アクションを記録する
     room.historySaved = false;
@@ -672,7 +701,7 @@ function attach(server, { verifyToken = null } = {}) {
         if (msg.settings && typeof msg.settings === 'object') {
           room.rules = game.normalizeRules(msg.settings.rules || {});
           room.timePreset = normalizeTimePreset(msg.settings.time);
-          if (typeof msg.settings.botLevel === 'string') room.botLevel = game.normalizeBotLevel(msg.settings.botLevel);
+          if (typeof msg.settings.botLevel === 'string') room.botLevel = botRarity.normalizeBotLevelMode(msg.settings.botLevel);
         }
         room.slots[0] = { ws, user, bot: false };
         rooms.set(code, room);
@@ -680,6 +709,7 @@ function attach(server, { verifyToken = null } = {}) {
         if (mode === 'bot') {
           room.slots[1] = botSlot('Bot 1');
           room.slots[2] = botSlot('Bot 2');
+          if (room.botLevel === 'rarity') drawRoomRarity(room);
         }
         // Bot戦も待機ルームを経由する（ルール設定はロビーでホストが行う）
         broadcastLobby(room);
@@ -753,6 +783,7 @@ function attach(server, { verifyToken = null } = {}) {
         if (emptySeat < 0) return send(ws, { type: 'error', message: '席がいっぱいです' });
         const botCount = room.slots.filter((s) => s && s.bot).length;
         room.slots[emptySeat] = botSlot(`Bot ${botCount + 1}`);
+        if (room.botLevel === 'rarity') drawSlotRarity(room.slots[emptySeat]);
         broadcastLobby(room);
         return;
       }
@@ -790,7 +821,9 @@ function attach(server, { verifyToken = null } = {}) {
         if (seat !== room.hostSeat) return send(ws, { type: 'error', message: '設定の変更はホストだけができます' });
         room.rules = game.normalizeRules(msg.rules || {});
         room.timePreset = normalizeTimePreset(msg.time);
-        if (typeof msg.botLevel === 'string') room.botLevel = game.normalizeBotLevel(msg.botLevel);
+        if (typeof msg.botLevel === 'string') room.botLevel = botRarity.normalizeBotLevelMode(msg.botLevel);
+        // 連動モードに入ったらロビーのうちに引き直してアイコンへ反映する
+        if (room.botLevel === 'rarity') drawRoomRarity(room); else clearRoomRarity(room);
         broadcastLobby(room);
         return;
       }

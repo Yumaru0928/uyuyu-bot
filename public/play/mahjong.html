@@ -2049,7 +2049,7 @@ function buildSettingsPanel(container, settings, editable, onChange) {
   g4.appendChild(tiles([['ダブルロン', 'doubleRon'], ['オープンリーチ', 'openRiichi'], ['手牌公開', 'openHands']]));
 
   const g5 = group('Bot');
-  g5.appendChild(seg('Botの強さ', [['weak', 'よわい'], ['normal', 'ふつう'], ['strong', 'つよい']], settings.botLevel || 'normal', (v) => { settings.botLevel = v; }));
+  g5.appendChild(seg('Botの強さ', [['weak', 'よわい'], ['normal', 'ふつう'], ['strong', 'つよい'], ['rarity', 'レアリティ連動']], settings.botLevel || 'normal', (v) => { settings.botLevel = v; }));
 
   container.appendChild(wrap);
 }
