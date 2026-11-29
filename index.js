@@ -18,6 +18,7 @@ const gachaCollection = require('./utils/gacha-collection.js'); // うゆゆガ�
 const kifuRecords = require('./utils/kifu-store.js'); // 対戦ゲームの棋譜（30日保管・お気に入り・共有コード）
 const mahjongHistory = require('./utils/mahjong-history-store.js'); // 麻雀の対戦履歴（30日保管・お気に入り・共有コード）
 const reminders = require('./utils/reminders.js'); // リマインダー（/remind。再起動しても残り、期限が来たら発火する）
+const rankStats = require('./utils/rank-stats.js'); // 発言数・ボイス滞在時間の集計（/rank）
 const notify = require('./utils/notify');
 
 // 分離したWebサーバー（web.js）を読み込む
@@ -49,6 +50,7 @@ const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.DirectMessages,   
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMessageReactions,
@@ -265,6 +267,8 @@ const senduyuyu = require('./events/send-uyuyu.js');
 const replyChatEvent = require('./events/reply-chat.js');
 const honeypotEvent = require('./events/honeypot.js');
 const messageLogEvent = require('./events/message-log.js');
+const rankMessageEvent = require('./events/rank-message.js');
+const rankVoiceEvent = require('./events/rank-voice.js');
 
 
 // その他の個別イベント登録
@@ -273,6 +277,8 @@ client.on(senduyuyu.name, (...args) => senduyuyu.execute(...args));
 client.on(replyChatEvent.name, (...args) => replyChatEvent.execute(...args));
 client.on(honeypotEvent.name, (...args) => honeypotEvent.execute(...args));
 client.on(messageLogEvent.name, (...args) => messageLogEvent.execute(...args));
+client.on(rankMessageEvent.name, (...args) => rankMessageEvent.execute(...args));
+client.on(rankVoiceEvent.name, (...args) => rankVoiceEvent.execute(...args));
 
 // ★ Express に client インスタンスを登録
 app.set('client', client);
@@ -543,11 +549,12 @@ if (githubSettings()) {
 //   ・棋譜          … kifu-records.json （utils/kifu-store.js。30日保管、お気に入りは削除免除）
 //   ・麻雀の対戦履歴 … mahjong-history.json （utils/mahjong-history-store.js。30日保管、お気に入りは削除免除）
 //   ・リマインダー  … reminders.json （utils/reminders.js。発火済みは消える）
+//   ・発言/ボイス集計 … rank-stats.json （utils/rank-stats.js。/rank 用。入室中セッションの開始時刻も含む）
 // 変更があってから 10 秒ほどまとめて 1 回コミットする（詳しくは utils/json-store.js）。
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store];
+const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
