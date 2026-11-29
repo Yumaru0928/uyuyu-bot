@@ -10,6 +10,7 @@ const createRemember = require('./utils/remember.js');
 const { getChannelConfig, updateChannelConfig, ensureGuildConfig } = require('./utils/channel-config.js');
 const notify = require('./utils/notify');
 const activity = require('./utils/activity-ring.js');
+const { sanitizeReturnTo, returnToFromReferer } = require('./utils/return-to.js');
 
 const app = express();
 
@@ -251,8 +252,25 @@ const isForced = req => req.query.force === '1';
 
 app.get('/auth/discord',
     requireAuthEnabled,
+    (req, res, next) => {
+        // ログイン後に戻る先を覚える（ページが渡した returnTo が優先、無ければ Referer）。
+        // force=1（再ログイン）では従来どおりダッシュボードへ進める。
+        if (!isForced(req) && req.session) {
+            const rt = sanitizeReturnTo(req.query.returnTo)
+                || returnToFromReferer(req.get('referer'), req.get('host'));
+            if (rt) req.session.returnTo = rt;
+        }
+        next();
+    },
     (req, res, next) => (isForced(req) ? next() : remember.restoreLogin(req, res, next)),
-    (req, res, next) => (!isForced(req) && req.isAuthenticated() ? res.redirect('/dashboard') : next()),
+    (req, res, next) => {
+        if (!isForced(req) && req.isAuthenticated()) {
+            const rt = req.session ? sanitizeReturnTo(req.session.returnTo) : null;
+            if (req.session) delete req.session.returnTo;
+            return res.redirect(rt || '/dashboard');
+        }
+        next();
+    },
     passport.authenticate('discord', { scope: ['identify', 'guilds'] })
 );
 
@@ -261,7 +279,9 @@ app.get('/auth/discord/callback',
     passport.authenticate('discord', { failureRedirect: '/' }),
     (req, res) => {
         remember.set(res, req.user && req.user.auth);
-        res.redirect('/dashboard');
+        const rt = req.session ? sanitizeReturnTo(req.session.returnTo) : null;
+        if (req.session) delete req.session.returnTo;
+        res.redirect(rt || '/dashboard');
     }
 );
 
