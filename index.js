@@ -17,6 +17,7 @@ const babanukiRecords = require('./utils/babanuki-records.js'); // Web版ババ�
 const gachaCollection = require('./utils/gacha-collection.js'); // うゆゆガチャの図鑑（所持記録＋本日の対戦勝利者）
 const kifuRecords = require('./utils/kifu-store.js'); // 対戦ゲームの棋譜（30日保管・お気に入り・共有コード）
 const mahjongHistory = require('./utils/mahjong-history-store.js'); // 麻雀の対戦履歴（30日保管・お気に入り・共有コード）
+const reminders = require('./utils/reminders.js'); // リマインダー（/remind。再起動しても残り、期限が来たら発火する）
 const notify = require('./utils/notify');
 
 // 分離したWebサーバー（web.js）を読み込む
@@ -285,6 +286,9 @@ client.on('ready', () => {
     // YouTube / Twitch の通知の購読を、設定に合わせて整える（環境変数が無ければ何もしない）
     notify.start(client);
 
+    // リマインダーの発火スケジューラ（読み戻した未発火分が対象。再起動中に期限が来た分も起動直後に発火する）
+    reminders.startScheduler(client);
+
     // 再起動前に進行中だった対局（オセロなど）を復元する。
     // コマンドが restoreSessions(client) を持っていれば自動で呼ぶ（対戦ゲームを増やしても index.js は触らなくてよい）
     for (const command of client.commands.values()) {
@@ -538,11 +542,12 @@ if (githubSettings()) {
 //   ・ガチャ図鑑    … gacha-collection.json （utils/gacha-collection.js。所持記録と本日の対戦勝利者）
 //   ・棋譜          … kifu-records.json （utils/kifu-store.js。30日保管、お気に入りは削除免除）
 //   ・麻雀の対戦履歴 … mahjong-history.json （utils/mahjong-history-store.js。30日保管、お気に入りは削除免除）
+//   ・リマインダー  … reminders.json （utils/reminders.js。発火済みは消える）
 // 変更があってから 10 秒ほどまとめて 1 回コミットする（詳しくは utils/json-store.js）。
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store];
+const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
