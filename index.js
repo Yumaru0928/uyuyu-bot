@@ -100,6 +100,7 @@ process.once('SIGTERM', async () => {
 //   ネイティブ確保）で増えた可能性を追えるよう、コンテナ全体の使用量
 //   （cgroup）と、急増時のプロセス別内訳も記録する。
 // ===================================================
+const activity = require('./utils/activity-ring.js'); // 直近の活動記録（メモリ急増ダンプ用）
 const MEMORY_LOG_INTERVAL_MS = 60 * 1000;
 const MEMORY_SPIKE_JUMP_BYTES = 80 * 1024 * 1024; // 1分でこれ以上増えたら内訳を出す
 const MEMORY_SPIKE_TOTAL_BYTES = 400 * 1024 * 1024; // コンテナ上限(512MB)への接近警告
@@ -194,7 +195,7 @@ const MEMORY_WATCH_INTERVAL_MS = 5 * 1000;
 const MEMORY_WATCH_JUMP_BYTES = 30 * 1024 * 1024; // 5秒でこれ以上増えたら内訳を出す
 const MEMORY_WATCH_EXTERNAL_BYTES = 50 * 1024 * 1024; // external がこれを超えたら内訳を出す（跨いだ時だけ）
 const MEMORY_WATCH_TOTAL_BYTES = 250 * 1024 * 1024; // 合計がこれを超えたら内訳を出す（跨いだ時だけ）
-const MEMORY_WATCH_DUMP_COOLDOWN_MS = 30 * 1000;
+const MEMORY_WATCH_DUMP_COOLDOWN_MS = 10 * 1000;
 let lastWatchSample = null; // { totalBytes, externalBytes }
 let lastWatchDumpAt = 0;
 
@@ -244,7 +245,7 @@ function checkMemoryWatchdog() {
     const tops = topProcessesByRss(5)
         .map(p => `${p.name}(pid ${p.pid}) ${mb(p.rssBytes)}MB`)
         .join(' / ');
-    console.log(`[MemorySpike] (${reasons.join(', ')}) rss ${mb(usage.rss)}MB / heapUsed ${mb(usage.heapUsed)}MB / external ${mb(usage.external)}MB${containerBytes === null ? '' : ` / container ${mb(containerBytes)}MB`} top: ${tops || '取得できず'} handles: ${activeHandleSummary()}`);
+    console.log(`[MemorySpike] (${reasons.join(', ')}) rss ${mb(usage.rss)}MB / heapUsed ${mb(usage.heapUsed)}MB / external ${mb(usage.external)}MB / arrayBuffers ${mb(usage.arrayBuffers ?? 0)}MB${containerBytes === null ? '' : ` / container ${mb(containerBytes)}MB`} top: ${tops || '取得できず'} handles: ${activeHandleSummary()} recent: ${activity.recent() || 'なし'}`);
 }
 
 setInterval(() => {
@@ -351,6 +352,7 @@ function githubSettings() {
 }
 
 async function commitJsonToGitHubNow(filePath, contentData, commitMessage) {
+    activity.record(`sync:${filePath}`);
     const github = githubSettings();
     if (!github) {
         console.error("[GitHub Sync] GITHUB_TOKEN または GITHUB_REPO が設定されていません。");
@@ -606,6 +608,7 @@ for (const folder of commandFolders) {
 
 client.on(Events.InteractionCreate, async interaction => {
     if (!interaction.isChatInputCommand()) return;
+    activity.record(`cmd:/${interaction.commandName}`);
 
     const command = interaction.client.commands.get(interaction.commandName);
 

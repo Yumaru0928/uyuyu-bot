@@ -1,4 +1,5 @@
 const { AttachmentBuilder } = require("discord.js");
+const activity = require("./activity-ring.js");
 const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 const fs = require("fs");
 const path = require("path");
@@ -188,6 +189,7 @@ function buildAligned(lines) {
 
 /** 改行区切りで複数行を縦に並べる。複数行は = の位置を自動で揃える */
 async function generateLatexImage(formulaText, { paddingX = 40, paddingY = 30 } = {}) {
+    activity.record('img:latex');
     const lineGap = 16;
     const lines = formulaText.split("\n");
 

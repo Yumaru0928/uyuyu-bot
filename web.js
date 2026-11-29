@@ -9,6 +9,7 @@ const { ChannelType } = require('discord.js');
 const createRemember = require('./utils/remember.js');
 const { getChannelConfig, updateChannelConfig, ensureGuildConfig } = require('./utils/channel-config.js');
 const notify = require('./utils/notify');
+const activity = require('./utils/activity-ring.js');
 
 const app = express();
 
@@ -171,6 +172,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => {
     if (req.method === 'POST' && req.get('sec-fetch-site') === 'cross-site') {
         return res.status(403).send('不正なリクエストです。');
+    }
+    next();
+});
+
+// メモリ急増時の原因追跡用に、リクエストの種類だけを活動リングへ記録する（静的ファイルは除く）
+app.use((req, res, next) => {
+    if (!/\.(?:css|js|png|jpe?g|gif|svg|ico|webp|woff2?|map)$/i.test(req.path)) {
+        activity.record(`web:${req.method} ${req.path}`);
     }
     next();
 });

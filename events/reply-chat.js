@@ -10,6 +10,7 @@ const {
     urlToGenerativePart,
     createCooldown
 } = require('../utils/gemini.js');
+const activity = require('../utils/activity-ring.js');
 const { buildReplyMessages } = require('../utils/latex-render.js');
 const {
     QUESTION_HEADER,
@@ -199,6 +200,8 @@ module.exports = {
             // 他のコマンドの出力・ローディング表示・エラー文などへの返信は無視
             if (repliedMessage.author.id !== botId || !isAiMessage(repliedMessage.id)) return;
         }
+
+        activity.record('event:reply-chat');
 
         let initialReply = null;
         let slowTimer = null;

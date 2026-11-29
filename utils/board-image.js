@@ -4,6 +4,7 @@
 // @napi-rs/canvas が読み込めない環境では null を返し、呼び出し側は従来のテキスト盤面にフォールバックする。
 
 const path = require('node:path');
+const activity = require('./activity-ring.js');
 
 let createCanvas = null;
 let GlobalFonts = null;
@@ -23,6 +24,7 @@ const FONT = '"NotoSerifJP","Noto Sans JP",sans-serif';
 
 // ---------- オセロ ----------
 function renderOthello(board, { candidates = [], lastMove = null } = {}) {
+    activity.record('img:othello');
   if (!createCanvas) return null;
   const CELL = 64;
   const PAD = 28; // 座標ラベルの余白（左・上）
@@ -83,6 +85,7 @@ function renderOthello(board, { candidates = [], lastMove = null } = {}) {
 // pos: shogi-core の Position（board は 81 マス、sq = y*9+x。x=0 が9筋）
 // marks: Map<sq, 'move'|'capture'>（テキスト盤面と同じ意味）
 function renderShogi(pos, core, { marks = new Map(), lastMoveTo = null } = {}) {
+    activity.record('img:shogi');
   if (!createCanvas) return null;
   const CELL = 56;
   const PAD_X = 34; // 左右の余白（右に段の漢数字、左は盤の余白）
@@ -170,6 +173,7 @@ function renderShogi(pos, core, { marks = new Map(), lastMoveTo = null } = {}) {
 // ---------- 四目並べ ----------
 // board[y][x]（y=0 が上）。winLine: [{x, y} ×4] を渡すと勝ちの4つを金色の輪で囲む
 function renderConnect4(board, { lastMove = null, winLine = null } = {}) {
+    activity.record('img:connect4');
   if (!createCanvas) return null;
   const CELL = 64;
   const PAD_X = 30;

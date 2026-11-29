@@ -7,6 +7,7 @@
 // @napi-rs/canvas が読み込めない環境では null を返し、呼び出し側はテキストのみの返信にフォールバックする。
 
 const path = require('node:path');
+const activity = require('./activity-ring.js');
 
 let createCanvas = null;
 let loadImage = null;
@@ -326,6 +327,7 @@ function wrapText(ctx, text, maxWidth, maxLines) {
  * @returns {Promise<Buffer|null>}
  */
 async function renderGachaResult(results) {
+    activity.record('img:gacha-result');
   if (!createCanvas) return null;
   const { cell, gap, pad } = STYLE;
   const columns = 5;
@@ -411,6 +413,7 @@ async function renderGachaResult(results) {
  * @returns {Promise<Buffer|null>}
  */
 async function renderZukan(entries) {
+    activity.record('img:zukan');
   if (!createCanvas) return null;
   const { cell, gap, pad, nameHeight } = STYLE;
   const columns = 5;
