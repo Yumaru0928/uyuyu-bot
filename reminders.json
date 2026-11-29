@@ -1,14 +1,4 @@
 {
   "version": 1,
-  "reminders": [
-    {
-      "id": "mx201f7m-cxi0pffd",
-      "userId": "960004867542380555",
-      "channelId": "1508046472602587158",
-      "guildId": "1507782198391210165",
-      "content": "テスト",
-      "fireAt": 1795966485922,
-      "createdAt": 1795966425922
-    }
-  ]
+  "reminders": []
 }
