@@ -276,7 +276,8 @@ app.get('/auth/discord',
 
 app.get('/auth/discord/callback',
     requireAuthEnabled,
-    passport.authenticate('discord', { failureRedirect: '/' }),
+    // keepSessionInfo: ログイン時のセッション再生成で returnTo が消えないようにする
+    passport.authenticate('discord', { failureRedirect: '/', keepSessionInfo: true }),
     (req, res) => {
         remember.set(res, req.user && req.user.auth);
         const rt = req.session ? sanitizeReturnTo(req.session.returnTo) : null;
