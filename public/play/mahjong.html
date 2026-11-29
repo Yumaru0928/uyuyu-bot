@@ -3291,5 +3291,11 @@ window.addEventListener('orientationchange', () => setTimeout(fitStage, 80));
 [['btn-sort','理牌（並べ替え）'],['btn-win','自動和了（ON/OFF）'],['btn-call','鳴きなし（ON/OFF）'],['btn-auto','代走（ON/OFF）'],['btn-giri','ツモ切り'],['btn-stamp','スタンプ'],['btn-settings','設定'],['btn-leave-game','対局から退出']].forEach(([id,l])=>{const e=document.getElementById(id);if(e){e.title=l;e.setAttribute('aria-label',l);}});
 </script>
 
+<script>
+  // ログイン後にこのページへ戻れるよう、ログインボタンへ戻り先（今のURL）を付ける
+  document.querySelectorAll('a[href="/auth/discord"]').forEach(a => {
+    a.href = '/auth/discord?returnTo=' + encodeURIComponent(location.pathname + location.search);
+  });
+</script>
 </body>
 </html>

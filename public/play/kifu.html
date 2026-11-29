@@ -975,5 +975,11 @@ document.addEventListener('keydown', (ev) => {
   }).catch(() => {});
 })();
 </script>
+<script>
+  // ログイン後にこのページへ戻れるよう、ログインボタンへ戻り先（今のURL）を付ける
+  document.querySelectorAll('a[href="/auth/discord"]').forEach(a => {
+    a.href = '/auth/discord?returnTo=' + encodeURIComponent(location.pathname + location.search);
+  });
+</script>
 </body>
 </html>
