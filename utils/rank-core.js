@@ -3,20 +3,38 @@
 // /rank の純粋ロジック（集計データの操作・並べ替え・整形）。Discord や保存には触らない。
 // 保存データ（rank-stats.json）の形式:
 // {
-//   "version": 1,
+//   "version": 2,
 //   "guilds": {
 //     "<guildId>": {
 //       "messages":      { "<userId>": 123 },   // 発言数
 //       "voiceSeconds":  { "<userId>": 4567 },  // ボイス滞在の累計秒数
-//       "voiceSessions": { "<userId>": { "channelId": "...", "joinedAt": 1760000000000 } }  // 入室中セッション
+//       "voiceSessions": { "<userId>": { "channelId": "...", "joinedAt": 1760000000000 } },  // 入室中セッション
+//       "xp":            { "<userId>": 789 }    // 経験値（レベル制。v2 で追加）
 //     }
 //   }
 // }
+// xp が無いギルド（v1 データ）は、発言数・ボイス時間から初期 XP を種付けする（seedXp）。
 // 集計はこの機能の導入時点から。過去分の遡及集計はしない。
 // ボイスは「入室でセッション開始、退出で滞在秒数を累計」で数える。セッション開始時刻も
 // 保存するので、Bot の再起動をまたいでも退出時に正しく合算できる。
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
+
+// ---- レベル制（ProBot 風）の定数 ----
+// 発言1回で得られる XP の範囲（クールダウンは rank-stats 側で管理）
+const MESSAGE_XP_MIN = 15;
+const MESSAGE_XP_MAX = 25;
+// ボイス滞在1分あたりの XP（退出時の精算で加算）
+const VOICE_XP_PER_MINUTE = 10;
+// v1 データからの初期 XP 種付けレート
+const SEED_XP_PER_MESSAGE = 20;
+const SEED_XP_PER_VOICE_MINUTE = 10;
+// 発言 XP の1日上限（スパム荒稼ぎ対策。クールダウンと併用）
+const MESSAGE_XP_DAILY_CAP = 1000;
+// 発言 XP の対象になる最小文字数（「w」等の短文連投対策）
+const MESSAGE_XP_MIN_LENGTH = 3;
+// ボイス XP はセッション中に2人以上いた時間帯があった場合だけ付ける（1人 VC の放置稼ぎ対策）
+const VOICE_XP_MIN_PEAK_HUMANS = 2;
 
 // 1セッションの加算上限（12時間）。取りこぼしや stale なセッションで異常に長い滞在を加算しないため
 const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
@@ -24,7 +42,7 @@ const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
 const TOP_LIMIT = 10;
 
 function emptyGuild() {
-  return { messages: {}, voiceSeconds: {}, voiceSessions: {} };
+  return { messages: {}, voiceSeconds: {}, voiceSessions: {}, xp: {} };
 }
 
 /** 空データ */
@@ -72,8 +90,18 @@ function sanitize(raw) {
         if (!s || typeof s !== 'object') continue;
         if (typeof s.channelId !== 'string' || !s.channelId) continue;
         if (!Number.isFinite(s.joinedAt) || s.joinedAt <= 0) continue;
-        guild.voiceSessions[userId] = { channelId: s.channelId, joinedAt: s.joinedAt };
+        const session = { channelId: s.channelId, joinedAt: s.joinedAt };
+        if (Number.isFinite(s.peakHumans) && s.peakHumans >= 1) {
+          session.peakHumans = Math.floor(s.peakHumans);
+        }
+        guild.voiceSessions[userId] = session;
       }
+    }
+    if (g.xp && typeof g.xp === 'object' && !Array.isArray(g.xp)) {
+      guild.xp = sanitizeCountMap(g.xp);
+    } else {
+      // v1 データ（xp 無し）は発言数・ボイス時間から初期 XP を種付けする
+      guild.xp = seedXpForGuild(guild);
     }
     out.guilds[guildId] = guild;
   }
@@ -109,7 +137,7 @@ function settleVoiceSession(data, guildId, userId, now) {
  * ・同じチャンネル内の変化（ミュート切り替え等）は from === to なので何もしない
  * @returns {{ changed: boolean, settledSeconds: number }}
  */
-function applyVoiceTransition(data, { guildId, userId, fromChannelId, toChannelId, afkChannelId = null, now }) {
+function applyVoiceTransition(data, { guildId, userId, fromChannelId, toChannelId, afkChannelId = null, now, humans = null }) {
   const counts = (ch) => typeof ch === 'string' && ch.length > 0 && ch !== afkChannelId;
   if (fromChannelId === toChannelId) return { changed: false, settledSeconds: 0 };
 
@@ -118,6 +146,9 @@ function applyVoiceTransition(data, { guildId, userId, fromChannelId, toChannelI
     if (counts(toChannelId)) {
       if (session.channelId !== toChannelId) {
         session.channelId = toChannelId;
+        if (Number.isFinite(humans)) {
+          session.peakHumans = Math.max(session.peakHumans || 0, Math.floor(humans));
+        }
         return { changed: true, settledSeconds: 0 };
       }
       return { changed: false, settledSeconds: 0 };
@@ -127,16 +158,47 @@ function applyVoiceTransition(data, { guildId, userId, fromChannelId, toChannelI
   }
 
   if (counts(toChannelId)) {
-    ensureGuild(data, guildId).voiceSessions[userId] = { channelId: toChannelId, joinedAt: now };
+    const created = { channelId: toChannelId, joinedAt: now };
+    if (Number.isFinite(humans)) created.peakHumans = Math.max(1, Math.floor(humans));
+    ensureGuild(data, guildId).voiceSessions[userId] = created;
     return { changed: true, settledSeconds: 0 };
   }
   return { changed: false, settledSeconds: 0 };
 }
 
+/** 入室中セッションの最大同時人数（未記録なら null） */
+function sessionPeakHumans(data, guildId, userId) {
+  const session = data.guilds[guildId]?.voiceSessions[userId];
+  if (!session || !Number.isFinite(session.peakHumans)) return null;
+  return session.peakHumans;
+}
+
+/**
+ * チャンネルの現在人数を、そのチャンネルにいる全セッションの最大同時人数へ反映する。
+ * 誰かの入退室のたびに呼ぶことで「セッション中に2人以上いたか」を判定できる。
+ * @returns {boolean} 変更があったか
+ */
+function noteChannelPopulation(data, guildId, channelId, humans) {
+  const g = data.guilds[guildId];
+  if (!g || !Number.isFinite(humans)) return false;
+  const count = Math.max(0, Math.floor(humans));
+  let changed = false;
+  for (const session of Object.values(g.voiceSessions)) {
+    if (session.channelId !== channelId) continue;
+    if ((session.peakHumans || 0) < count) {
+      session.peakHumans = count;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 function valuesFor(data, guildId, type) {
   const g = data.guilds[guildId];
   if (!g) return {};
-  return type === 'voice' ? g.voiceSeconds : g.messages;
+  if (type === 'voice') return g.voiceSeconds;
+  if (type === 'xp') return g.xp || {};
+  return g.messages;
 }
 
 /** 値の降順（同点は userId 順で安定させる）に並べた [{ userId, value }] */
@@ -164,6 +226,76 @@ function topWithSelf(data, guildId, type, selfId, limit = TOP_LIMIT) {
   };
 }
 
+// ---- レベル制（XP） ----
+
+/** レベル L から L+1 に上がるのに必要な XP（MEE6 系の曲線） */
+function xpNeededForLevel(level) {
+  const l = Math.max(0, Math.floor(level));
+  return 5 * l * l + 50 * l + 100;
+}
+
+/** レベル L に到達するまでの累計 XP */
+function levelStartXp(level) {
+  let total = 0;
+  for (let l = 0; l < Math.max(0, Math.floor(level)); l++) total += xpNeededForLevel(l);
+  return total;
+}
+
+/** 累計 XP からレベルと進捗を求める */
+function levelFromXp(xp) {
+  const total = Math.max(0, Math.floor(xp) || 0);
+  let level = 0;
+  while (levelStartXp(level + 1) <= total) level++;
+  const start = levelStartXp(level);
+  const needed = xpNeededForLevel(level);
+  return {
+    level,
+    xpIntoLevel: total - start,
+    xpNeeded: needed,
+    nextLevelStart: start + needed,
+  };
+}
+
+/** 1ギルド分の初期 XP 種付け（発言数・ボイス時間から換算） */
+function seedXpForGuild(guild) {
+  const xp = {};
+  const userIds = new Set([...Object.keys(guild.messages || {}), ...Object.keys(guild.voiceSeconds || {})]);
+  for (const userId of userIds) {
+    const fromMessages = (guild.messages[userId] || 0) * SEED_XP_PER_MESSAGE;
+    const fromVoice = Math.floor((guild.voiceSeconds[userId] || 0) / 60) * SEED_XP_PER_VOICE_MINUTE;
+    const total = fromMessages + fromVoice;
+    if (total > 0) xp[userId] = total;
+  }
+  return xp;
+}
+
+/** XP を加算する。加算後の累計とレベルアップ有無を返す */
+function addXp(data, guildId, userId, amount) {
+  const g = ensureGuild(data, guildId);
+  if (!g.xp) g.xp = {};
+  const before = g.xp[userId] || 0;
+  const gain = Math.max(0, Math.floor(amount) || 0);
+  const after = before + gain;
+  if (after > 0) g.xp[userId] = after;
+  const beforeLevel = levelFromXp(before).level;
+  const afterLevel = levelFromXp(after).level;
+  return { xp: after, gained: gain, level: afterLevel, leveledUp: afterLevel > beforeLevel };
+}
+
+/** そのユーザーの XP・レベル・順位（記録が無ければ xp 0 / rank null） */
+function xpStanding(data, guildId, userId) {
+  const g = data.guilds[guildId];
+  const xp = g?.xp?.[userId] || 0;
+  const entries = buildRanking(data, guildId, 'xp');
+  const self = rankOf(entries, userId);
+  return {
+    xp,
+    rank: self ? self.rank : null,
+    total: entries.length,
+    ...levelFromXp(xp),
+  };
+}
+
 function withCommas(n) {
   return String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
@@ -188,14 +320,30 @@ module.exports = {
   FORMAT_VERSION,
   MAX_SESSION_MS,
   TOP_LIMIT,
+  MESSAGE_XP_MIN,
+  MESSAGE_XP_MAX,
+  MESSAGE_XP_DAILY_CAP,
+  MESSAGE_XP_MIN_LENGTH,
+  VOICE_XP_PER_MINUTE,
+  VOICE_XP_MIN_PEAK_HUMANS,
+  SEED_XP_PER_MESSAGE,
+  SEED_XP_PER_VOICE_MINUTE,
   emptyData,
   sanitize,
   addMessage,
   settleVoiceSession,
   applyVoiceTransition,
+  sessionPeakHumans,
+  noteChannelPopulation,
   buildRanking,
   rankOf,
   topWithSelf,
+  xpNeededForLevel,
+  levelStartXp,
+  levelFromXp,
+  seedXpForGuild,
+  addXp,
+  xpStanding,
   formatMessageCount,
   formatVoiceDuration,
 };

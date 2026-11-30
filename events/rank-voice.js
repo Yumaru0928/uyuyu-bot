@@ -19,6 +19,11 @@ module.exports = {
         if (member?.user?.bot) return;
         if (userId === newState.client.user.id) return; // Bot 自身（member が取れない場合の保険）
 
+        const humansIn = (channel) =>
+            channel ? channel.members.filter((m) => !m.user.bot).size : null;
+        const fromChannel = oldState.channel ?? null;
+        const toChannel = newState.channel ?? null;
+
         rankStats.applyVoiceTransition({
             guildId: guild.id,
             userId,
@@ -26,6 +31,15 @@ module.exports = {
             toChannelId: newState.channelId ?? null,
             afkChannelId: guild.afkChannelId ?? null,
             now: Date.now(),
+            humans: humansIn(toChannel),
         });
+
+        // 在室中セッションの「最大同時人数」を最新化する（ボイス XP の1人放置対策）
+        if (fromChannel && fromChannel.id !== (toChannel && toChannel.id)) {
+            rankStats.noteChannelPopulation(guild.id, fromChannel.id, humansIn(fromChannel));
+        }
+        if (toChannel) {
+            rankStats.noteChannelPopulation(guild.id, toChannel.id, humansIn(toChannel));
+        }
     },
 };

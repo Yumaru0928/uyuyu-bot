@@ -192,7 +192,7 @@ function main() {
     assert.throws(() => sanitize(null));
     assert.throws(() => sanitize([]));
     assert.throws(() => sanitize({ guilds: [] }));
-    assert.deepStrictEqual(sanitize({}), { version: 1, guilds: {} });
+    assert.deepStrictEqual(sanitize({}), { version: 2, guilds: {} });
   }
 
   console.log('test-rank: OK');
