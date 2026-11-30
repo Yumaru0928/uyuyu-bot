@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "reminders": []
+  "reminders": [
+    {
+      "id": "mx2s62u7-iqj5l7zr",
+      "userId": "1575397605016600720",
+      "channelId": "1576624692301664357",
+      "guildId": "1557756857332932608",
+      "content": "実機確認テストのリマインダー",
+      "fireAt": 1796013792415,
+      "createdAt": 1796013672415
+    }
+  ]
 }
