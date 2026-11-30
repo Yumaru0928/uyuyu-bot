@@ -37,7 +37,8 @@
           "0": {
             "id": "1430061962972106847",
             "displayName": "黒マントのわんこそば",
-            "isAi": false
+            "isAi": false,
+            "confirm": true
           },
           "1": {
             "id": "1556620719494930562",
@@ -48,7 +49,7 @@
         "ranked": false,
         "level": "normal",
         "notifyMessageId": null,
-        "updatedAt": 1796045421413
+        "updatedAt": 1796045455079
       }
     }
   }
