@@ -1,14 +1,14 @@
 // ===================================================
 // コマンド返信Embedへの「💡 Tips」自動付与
 // ---------------------------------------------------
-// ・各コマンドの返信がEmbedだったとき、先頭のEmbedの末尾に
-//   そのコマンド用のTipsを1つだけフィールドとして足す。
+// ・各コマンドの返信がEmbedだったとき、先頭のEmbedのフッターに
+//   Tipsを1つだけ足す（既存フッターがある場合は改行して追記）。
 // ・選出は interaction.id から決定的に行う。同じインタラクション内では
 //   何度 editReply されても同じTipsになる（チラつかない）。
 // ・既にTipsフィールドがあるEmbed、フィールド数が上限(25)のEmbedには足さない。
 // ===================================================
 
-const TIP_FIELD_NAME = '💡 Tips';
+const TIP_MARKER = '💡 Tips:';
 
 // コマンド名 → Tips候補（表示時にこの中から1つ選ばれる）
 const TIPS = {
@@ -295,25 +295,29 @@ function pickTip(commandName, seed) {
     return list[h % list.length];
 }
 
-// EmbedBuilder でもプレーンなAPIオブジェクトでも扱えるよう fields を取り出す
-function getFields(embed) {
-    if (!embed || typeof embed !== 'object') return null;
+// EmbedのフッターにTipsを足す。既存フッターがある場合は改行して追記する。
+// 足したら true、足さなかったら false（付与済み・フッター上限2048字超など）。
+function addTipToEmbed(embed, commandName, seed) {
+    if (!embed || typeof embed !== 'object') return false;
+    const tipLine = TIP_MARKER + ' ' + pickTip(commandName, seed);
     if (embed.data && typeof embed.data === 'object') {
         // EmbedBuilder
-        if (!Array.isArray(embed.data.fields)) embed.data.fields = [];
-        return embed.data.fields;
+        const footer = embed.data.footer || {};
+        const cur = typeof footer.text === 'string' ? footer.text : '';
+        if (cur.includes(TIP_MARKER)) return false;
+        const text = cur ? cur + '\n' + tipLine : tipLine;
+        if (text.length > 2048) return false;
+        const next = { text };
+        if (footer.icon_url) next.iconURL = footer.icon_url;
+        embed.setFooter(next);
+        return true;
     }
-    if (!Array.isArray(embed.fields)) embed.fields = [];
-    return embed.fields;
-}
-
-// Embedの末尾にTipsフィールドを足す。足したら true、足さなかったら false。
-function addTipToEmbed(embed, commandName, seed) {
-    const fields = getFields(embed);
-    if (!fields) return false;
-    if (fields.length >= 25) return false; // Embedのフィールド上限
-    if (fields.some((f) => f && f.name === TIP_FIELD_NAME)) return false; // 付与済み
-    fields.push({ name: TIP_FIELD_NAME, value: pickTip(commandName, seed), inline: false });
+    const footer = embed.footer || {};
+    const cur = typeof footer.text === 'string' ? footer.text : '';
+    if (cur.includes(TIP_MARKER)) return false;
+    const text = cur ? cur + '\n' + tipLine : tipLine;
+    if (text.length > 2048) return false;
+    embed.footer = { ...footer, text };
     return true;
 }
 
@@ -346,4 +350,4 @@ function wrapInteraction(interaction) {
     interaction[WRAPPED] = true;
 }
 
-module.exports = { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, FALLBACK_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction };
+module.exports = { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, FALLBACK_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction };

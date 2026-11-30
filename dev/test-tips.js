@@ -5,7 +5,7 @@
 
 const assert = require('node:assert');
 
-const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction } = require('../utils/tips.js');
+const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction } = require('../utils/tips.js');
 
 // --- pickTip：同じseedでは決定的 ---
 {
@@ -41,26 +41,17 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, 
     assert.ok(seen.flavor > seen.own, 'ネタが実用より多い配分になっている');
 }
 
-// --- addTipToEmbed：プレーンオブジェクト ---
+// --- addTipToEmbed：プレーンオブジェクト（フッターなし→新規、あり→追記） ---
 {
-    const embed = { title: 'test', fields: [{ name: 'a', value: 'b', inline: false }] };
+    const embed = { title: 'test' };
     assert.strictEqual(addTipToEmbed(embed, 'rank', 'seed1'), true);
-    assert.strictEqual(embed.fields.length, 2);
-    assert.strictEqual(embed.fields[1].name, TIP_FIELD_NAME);
+    assert.ok(embed.footer.text.startsWith(TIP_MARKER));
     // 2回目は付与済みなので足さない
     assert.strictEqual(addTipToEmbed(embed, 'rank', 'seed1'), false);
-    assert.strictEqual(embed.fields.length, 2);
-}
 
-// --- addTipToEmbed：fieldsなし・上限・不正な入力 ---
-{
-    const bare = { title: 'no fields' };
-    assert.strictEqual(addTipToEmbed(bare, 'rank', 's'), true);
-    assert.strictEqual(bare.fields.length, 1);
-
-    const full = { fields: Array.from({ length: 25 }, (_, i) => ({ name: 'f' + i, value: 'v' })) };
-    assert.strictEqual(addTipToEmbed(full, 'rank', 's'), false);
-    assert.strictEqual(full.fields.length, 25);
+    const withFooter = { title: 't', footer: { text: '既存のフッター' } };
+    assert.strictEqual(addTipToEmbed(withFooter, 'rank', 'seed1'), true);
+    assert.ok(withFooter.footer.text.startsWith('既存のフッター\n' + TIP_MARKER));
 
     assert.strictEqual(addTipToEmbed(null, 'rank', 's'), false);
     assert.strictEqual(addTipToEmbed('string', 'rank', 's'), false);
@@ -71,11 +62,10 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, 
     let EmbedBuilder = null;
     try { ({ EmbedBuilder } = require('discord.js')); } catch { /* discord.js がない環境ではスキップ */ }
     if (EmbedBuilder) {
-        const embed = new EmbedBuilder().setTitle('t');
+        const embed = new EmbedBuilder().setTitle('t').setFooter({ text: '元のフッター' });
         assert.strictEqual(addTipToEmbed(embed, 'summarize', 'seed9'), true);
         const json = embed.toJSON();
-        assert.strictEqual(json.fields.length, 1);
-        assert.strictEqual(json.fields[0].name, TIP_FIELD_NAME);
+        assert.ok(json.footer.text.startsWith('元のフッター\n' + TIP_MARKER));
         assert.strictEqual(addTipToEmbed(embed, 'summarize', 'seed9'), false);
     }
 }
@@ -84,8 +74,8 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, 
 {
     const payload = { embeds: [{ title: '1' }, { title: '2' }] };
     applyTipsToPayload(payload, 'dice', 'seed');
-    assert.strictEqual(payload.embeds[0].fields.length, 1);
-    assert.strictEqual(payload.embeds[1].fields, undefined);
+    assert.ok(payload.embeds[0].footer.text.startsWith(TIP_MARKER));
+    assert.strictEqual(payload.embeds[1].footer, undefined);
 
     applyTipsToPayload('ただの文字列', 'dice', 'seed'); // 例外にならない
     applyTipsToPayload({ content: 'embedなし' }, 'dice', 'seed');
@@ -109,7 +99,7 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_FIELD_NAME, pickTip, addTipToEmbed, 
     (async () => {
         const r = await interaction.reply({ embeds: [{ title: 'gacha' }] });
         assert.strictEqual(r, 'replied');
-        assert.strictEqual(calls[0][1].embeds[0].fields[0].name, TIP_FIELD_NAME);
+        assert.ok(calls[0][1].embeds[0].footer.text.startsWith(TIP_MARKER));
 
         // 文字列ペイロードはそのまま通る
         const r2 = await interaction.followUp('hello');
