@@ -224,7 +224,7 @@ const GLOBAL_TIPS = [
 // メタなジョーク、開発者ネタ、励まし、フェイク速報など、読み物系を集めたもの。
 // 全体の半分くらいはここから出る想定。
 const FLAVOR_TIPS = [
-    'Tip: Tip: Tip: Tip: Tip: Tip: Tip:',
+    '💡 Tips: 💡 Tips: 💡 Tips: 💡 Tips:',
     'print("Hello Tips");',
     'ここで問題！ 前回見たTipは何でしょう！',
     'このTipはランダムで選ばれている。君に届いたのは運命だね',
