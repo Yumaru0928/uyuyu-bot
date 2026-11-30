@@ -1,4 +1,30 @@
 {
   "version": 1,
-  "games": {}
+  "games": {
+    "shogi": {
+      "1577085020747866212": {
+        "channelId": "1562285279065145354",
+        "guildId": "1425786331661078600",
+        "moves": [
+          "2h6h"
+        ],
+        "players": {
+          "0": {
+            "id": "1556620719494930562",
+            "displayName": "うゆゆ",
+            "isAi": true
+          },
+          "1": {
+            "id": "1355476726532145303",
+            "displayName": "魂天≠じゃんせい",
+            "isAi": false
+          }
+        },
+        "ranked": false,
+        "level": "normal",
+        "notifyMessageId": null,
+        "updatedAt": 1796076771720
+      }
+    }
+  }
 }
