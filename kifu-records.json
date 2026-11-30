@@ -2,6 +2,60 @@
   "version": 1,
   "records": [
     {
+      "id": "2cc41afc-5576-47a9-8e1a-9b7645ee0a30",
+      "code": "7UAWMF",
+      "game": "shogi",
+      "players": [
+        {
+          "id": "1430061962972106847",
+          "name": "黒マントのわんこそば",
+          "bot": false
+        },
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        }
+      ],
+      "firstId": "1430061962972106847",
+      "winnerId": "1556620719494930562",
+      "reason": "resign",
+      "moves": [
+        "7g7f",
+        "7c7d",
+        "2h7h",
+        "3a3b",
+        "3i4h",
+        "5c5d",
+        "4i3i",
+        "4a4b",
+        "5i4i",
+        "4b5c",
+        "6i5i",
+        "8b7b",
+        "1g1f",
+        "5c6d",
+        "4i3h",
+        "7d7e",
+        "7f7e",
+        "6d7e",
+        "P*7g",
+        "7b7d",
+        "3h2h",
+        "7d8d",
+        "7g7f",
+        "7e7d",
+        "8i7g",
+        "8d8g+",
+        "7g8e",
+        "7d8e",
+        "7i6h",
+        "8g7h"
+      ],
+      "level": "normal",
+      "createdAt": 1796045523858
+    },
+    {
       "id": "c4373573-5005-4eff-9df1-51420fb47bac",
       "code": "TTEVKK",
       "game": "connect4",
