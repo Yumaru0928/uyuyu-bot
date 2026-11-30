@@ -14,7 +14,9 @@
           "8e8f",
           "8g8f",
           "8b8f",
-          "P*8g"
+          "P*8g",
+          "8f8b",
+          "5i4h"
         ],
         "players": {
           "0": {
@@ -31,7 +33,7 @@
         "ranked": false,
         "level": "normal",
         "notifyMessageId": null,
-        "updatedAt": 1796076861599
+        "updatedAt": 1796076874899
       }
     }
   }
