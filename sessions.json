@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "games": {}
+  "games": {
+    "shogi": {
+      "1576952284791701614": {
+        "channelId": "1562283971176431628",
+        "guildId": "1425786331661078600",
+        "moves": [],
+        "players": {
+          "0": {
+            "id": "1430061962972106847",
+            "displayName": "黒マントのわんこそば",
+            "isAi": false
+          },
+          "1": {
+            "id": "1556620719494930562",
+            "displayName": "うゆゆ",
+            "isAi": true
+          }
+        },
+        "ranked": false,
+        "level": "normal",
+        "notifyMessageId": null,
+        "updatedAt": 1796045125864
+      }
+    }
+  }
 }
