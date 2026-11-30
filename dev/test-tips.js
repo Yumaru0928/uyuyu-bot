@@ -5,7 +5,7 @@
 
 const assert = require('node:assert');
 
-const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction } = require('../utils/tips.js');
+const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, NEW_FEATURES, activeNewFeatures, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction } = require('../utils/tips.js');
 
 // --- pickTip：同じseedでは決定的 ---
 {
@@ -16,7 +16,7 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_MARKER, pickTip, addTipToEmbed, appl
 
 // --- pickTip：全コマンドで最低1つ返り、いずれかのプールから選ばれる ---
 {
-    const all = new Set([...Object.values(TIPS).flat(), ...GLOBAL_TIPS, ...FLAVOR_TIPS]);
+    const all = new Set([...Object.values(TIPS).flat(), ...GLOBAL_TIPS, ...FLAVOR_TIPS, ...activeNewFeatures()]);
     for (const name of Object.keys(TIPS)) {
         const tip = pickTip(name, 'seed-' + name);
         assert.ok(typeof tip === 'string' && tip.length > 0, `${name} のTipsが空でない`);
@@ -26,16 +26,33 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, TIP_MARKER, pickTip, addTipToEmbed, appl
     assert.ok(all.has(pickTip('no-such-command', 'x')));
 }
 
-// --- pickTip：seedを変えると実用・紹介・ネタの各プールから出る（配分の確認） ---
+// --- activeNewFeatures：最新の追加日から2週間以内だけが対象 ---
 {
-    const seen = { own: 0, global: 0, flavor: 0 };
-    for (let i = 0; i < 300; i++) {
+    const active = activeNewFeatures();
+    assert.ok(active.length > 0, '新機能プールが空でない');
+    assert.ok(active.every((t) => t.startsWith('【新機能】')));
+    // 現在の登録分はすべて最新日(2026-11-30)から2週間以内
+    assert.strictEqual(active.length, NEW_FEATURES.length);
+    const DAY = 24 * 60 * 60 * 1000;
+    const latest = Math.max(...NEW_FEATURES.map((f) => Date.parse(f.date + 'T00:00:00Z')));
+    for (const f of NEW_FEATURES) {
+        assert.ok(latest - Date.parse(f.date + 'T00:00:00Z') <= 14 * DAY, `${f.date} が2週間以内`);
+    }
+}
+
+// --- pickTip：seedを変えると実用・新機能・紹介・ネタの各プールから出る（配分の確認） ---
+{
+    const fresh = activeNewFeatures();
+    const seen = { own: 0, fresh: 0, global: 0, flavor: 0 };
+    for (let i = 0; i < 400; i++) {
         const tip = pickTip('uyuyu-gacha', 'seed-' + i);
         if (TIPS['uyuyu-gacha'].includes(tip)) seen.own++;
+        else if (fresh.includes(tip)) seen.fresh++;
         else if (GLOBAL_TIPS.includes(tip)) seen.global++;
         else if (FLAVOR_TIPS.includes(tip)) seen.flavor++;
     }
     assert.ok(seen.own > 0, '自コマンドのTipsも出る');
+    assert.ok(seen.fresh > 0, '新機能も出る');
     assert.ok(seen.global > 0, '他機能紹介も出る');
     assert.ok(seen.flavor > 0, 'ネタも出る');
     assert.ok(seen.flavor > seen.own, 'ネタが実用より多い配分になっている');

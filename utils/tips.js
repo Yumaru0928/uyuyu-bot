@@ -220,6 +220,30 @@ const GLOBAL_TIPS = [
     '/ping でBotの応答速度をその場で確認できるよ',
 ];
 
+// 新機能の紹介プール。date は追加日（YYYY-MM-DD）。
+// 「最終更新（最新の追加日）から2週間以内に追加されたもの」だけが表示対象になる。
+const NEW_FEATURES = [
+    { date: '2026-11-17', text: '【新機能】対戦履歴がWebで見られるよ。/kifu のコードでリプレイ共有もできるよ' },
+    { date: '2026-11-20', text: '【新機能】Web版の三人麻雀が遊べるよ。/mahjong からルームを作ってね' },
+    { date: '2026-11-26', text: '【新機能】ガチャに新しい絵文字が3種増えたよ（モザイク・モザイク虹・渦巻き）' },
+    { date: '2026-11-29', text: '【新機能】/summarize でチャンネルの直近の会話をAIが要約してくれるよ' },
+    { date: '2026-11-29', text: '【新機能】/remind で未来の自分やチャンネルに通知を送れるよ。list・cancelもあるよ' },
+    { date: '2026-11-29', text: '【新機能】/rank で発言数とボイス滞在時間のランキングが見られるよ' },
+    { date: '2026-11-29', text: '【新機能】麻雀のBotに「レアリティ連動」が追加。ガチャの運で強さが決まるよ' },
+    { date: '2026-11-30', text: '【新機能】ログインしたあと、元のページにそのまま戻れるようになったよ' },
+    { date: '2026-11-30', text: '【新機能】このTips表示自体が新機能だよ。Embedのフッターを時々見てね' },
+    { date: '2026-11-30', text: '【新機能】BotへのDM窓口にハレが常駐するようになったよ。気軽にどうぞ' },
+];
+
+// 最新の追加日から2週間以内に入った新機能だけを返す
+function activeNewFeatures() {
+    if (!NEW_FEATURES.length) return [];
+    const DAY = 24 * 60 * 60 * 1000;
+    const times = NEW_FEATURES.map((f) => Date.parse(f.date + 'T00:00:00Z'));
+    const latest = Math.max(...times);
+    return NEW_FEATURES.filter((f) => latest - Date.parse(f.date + 'T00:00:00Z') <= 14 * DAY).map((f) => f.text);
+}
+
 // ネタ・小ネタプール（PhigrosのTip風）。マスコット「うゆゆ」の台詞、
 // メタなジョーク、開発者ネタ、励まし、フェイク速報など、読み物系を集めたもの。
 // 全体の半分くらいはここから出る想定。
@@ -281,17 +305,19 @@ function hashSeed(s) {
 }
 
 // seed（interaction.idなど）から決定的に1つ選ぶ。
-// 配分は Phigros の Tip を参考に「実用3割・機能紹介2割・ネタ5割」。
+// 配分は「実用3割・新機能2割・機能紹介1割・ネタ4割」。
 function pickTip(commandName, seed) {
     const own = TIPS[commandName] && TIPS[commandName].length ? TIPS[commandName] : null;
+    const fresh = activeNewFeatures();
     const base = String(seed == null ? '' : seed) + ':' + String(commandName == null ? '' : commandName);
     const bucket = hashSeed(base) % 10;
     const h = hashSeed(base + '#pick');
     let list = null;
     if (bucket < 3 && own) list = own;
-    else if (bucket < 5 && GLOBAL_TIPS.length) list = GLOBAL_TIPS;
+    else if (bucket < 5 && fresh.length) list = fresh;
+    else if (bucket < 6 && GLOBAL_TIPS.length) list = GLOBAL_TIPS;
     else if (FLAVOR_TIPS.length) list = FLAVOR_TIPS;
-    if (!list) list = own || (GLOBAL_TIPS.length ? GLOBAL_TIPS : null) || (FLAVOR_TIPS.length ? FLAVOR_TIPS : null) || FALLBACK_TIPS;
+    if (!list) list = own || (fresh.length ? fresh : null) || (GLOBAL_TIPS.length ? GLOBAL_TIPS : null) || (FLAVOR_TIPS.length ? FLAVOR_TIPS : null) || FALLBACK_TIPS;
     return list[h % list.length];
 }
 
@@ -350,4 +376,4 @@ function wrapInteraction(interaction) {
     interaction[WRAPPED] = true;
 }
 
-module.exports = { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, FALLBACK_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction };
+module.exports = { TIPS, GLOBAL_TIPS, NEW_FEATURES, activeNewFeatures, FLAVOR_TIPS, FALLBACK_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction };
