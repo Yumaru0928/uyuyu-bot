@@ -104,6 +104,7 @@ process.once('SIGTERM', async () => {
 //   （cgroup）と、急増時のプロセス別内訳も記録する。
 // ===================================================
 const activity = require('./utils/activity-ring.js'); // 直近の活動記録（メモリ急増ダンプ用）
+const tips = require('./utils/tips.js'); // コマンド返信Embedへの💡Tips自動付与
 const MEMORY_LOG_INTERVAL_MS = 60 * 1000;
 const MEMORY_SPIKE_JUMP_BYTES = 80 * 1024 * 1024; // 1分でこれ以上増えたら内訳を出す
 const MEMORY_SPIKE_TOTAL_BYTES = 400 * 1024 * 1024; // コンテナ上限(512MB)への接近警告
@@ -628,6 +629,8 @@ client.on(Events.InteractionCreate, async interaction => {
         console.error(`${interaction.commandName} に一致するコマンドが見つかりませんでした。`);
         return;
     }
+
+    tips.wrapInteraction(interaction); // 返信Embedに💡Tipsを自動で足す
 
     try {
         await command.execute(interaction);
