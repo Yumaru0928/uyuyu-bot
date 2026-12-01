@@ -615,10 +615,14 @@ app.post('/dashboard/:guildId', remember.restoreLogin, async (req, res, next) =>
         // フォームの値を取り出す。チェックボックスは 0件→undefined / 1件→文字列 / 複数→配列 で届く
         const toArray = v => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map(String);
         const deleteLogChannel = String(req.body.deleteLogChannel || '');
+        const levelUpChannel = String(req.body.levelUpChannel || '');
         const reactOn = new Set(toArray(req.body.autoReact));
 
         if (deleteLogChannel && !channelIds.has(deleteLogChannel)) {
             return res.status(400).send('削除ログの送信先に指定できないチャンネルです。');
+        }
+        if (levelUpChannel && !channelIds.has(levelUpChannel)) {
+            return res.status(400).send('レベルアップ通知の送信先に指定できないチャンネルです。');
         }
 
         // ババ抜きの招待リンク自動投稿先（/babanuki コマンドで人間対戦の待機ルームが作られたときに使う）
@@ -660,6 +664,13 @@ app.post('/dashboard/:guildId', remember.restoreLogin, async (req, res, next) =>
                     guildConfig.deleteLogChannel = deleteLogChannel;
                 } else {
                     delete guildConfig.deleteLogChannel;
+                }
+
+                // レベルアップ通知の送信先（空なら設定を消す）
+                if (levelUpChannel) {
+                    guildConfig.levelUpChannel = levelUpChannel;
+                } else {
+                    delete guildConfig.levelUpChannel;
                 }
 
                 // ババ抜きの自動投稿先（空なら設定を消す）
