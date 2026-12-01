@@ -18,6 +18,7 @@ const gachaCollection = require('./utils/gacha-collection.js'); // うゆゆガ�
 const kifuRecords = require('./utils/kifu-store.js'); // 対戦ゲームの棋譜（30日保管・お気に入り・共有コード）
 const mahjongHistory = require('./utils/mahjong-history-store.js'); // 麻雀の対戦履歴（30日保管・お気に入り・共有コード）
 const reminders = require('./utils/reminders.js'); // リマインダー（/remind。再起動しても残り、期限が来たら発火する）
+const scheduledOwnerDm = require('./utils/scheduled-owner-dm.js'); // 所有者への一斉DMの予約送信（!dmall-at。再起動しても残る）
 const rankStats = require('./utils/rank-stats.js'); // 発言数・ボイス滞在時間の集計（/rank）
 const notify = require('./utils/notify');
 
@@ -296,6 +297,9 @@ client.on('ready', () => {
     // リマインダーの発火スケジューラ（読み戻した未発火分が対象。再起動中に期限が来た分も起動直後に発火する）
     reminders.startScheduler(client);
 
+    // 所有者への一斉DM（!dmall-at）の発火スケジューラ
+    scheduledOwnerDm.startScheduler(client);
+
     // 再起動前に進行中だった対局（オセロなど）を復元する。
     // コマンドが restoreSessions(client) を持っていれば自動で呼ぶ（対戦ゲームを増やしても index.js は触らなくてよい）
     for (const command of client.commands.values()) {
@@ -555,7 +559,7 @@ if (githubSettings()) {
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store];
+const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
