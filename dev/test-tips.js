@@ -100,27 +100,6 @@ const { TIPS, GLOBAL_TIPS, FLAVOR_TIPS, NEW_FEATURES, activeNewFeatures, TIP_MAR
     applyTipsToPayload(undefined, 'dice', 'seed');
 }
 
-// --- ブースト（一時的）：対象サーバーでは disable-auto-react-server 関連が多めに出る ---
-{
-    const { BOOST_GUILD_ID, BOOST_COMMAND, boostPool } = require('../utils/tips.js');
-    const pool = new Set(boostPool());
-    assert.ok(pool.size > 0, 'ブーストプールが空でない');
-    for (const t of pool) assert.ok(t.includes(BOOST_COMMAND) || (TIPS[BOOST_COMMAND] || []).includes(t), 'ブーストプールは関連Tipsだけ');
-
-    const N = 2000;
-    let boosted = 0;
-    let normal = 0;
-    for (let i = 0; i < N; i++) {
-        const seed = String(100000000000000000 + i);
-        if (pool.has(pickTip('uyuyu-gacha', seed, BOOST_GUILD_ID))) boosted++;
-        if (pool.has(pickTip('uyuyu-gacha', seed, '999999999999999999'))) normal++;
-        // guildId なしは従来どおり（例外なく返る）
-        assert.ok(pickTip('uyuyu-gacha', seed).length > 0);
-    }
-    assert.ok(boosted / N > 0.5, `ブースト時の関連Tips出現率が高い (${boosted}/${N})`);
-    assert.ok(normal / N < 0.3, `通常時の関連Tips出現率は高くない (${normal}/${N})`);
-}
-
 // --- wrapInteraction：返信メソッドがラップされ、元の戻り値が返る ---
 {
     const calls = [];
