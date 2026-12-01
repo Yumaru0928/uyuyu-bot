@@ -11,6 +11,7 @@ const {
 } = require('../utils/webhooksend.js');
 const { trackInteractionUser, handleInstallsCommand } = require('../utils/installs.js');
 const { handleDmOwnerCommand, handleDmallAtCommand } = require('../utils/owner-dm.js');
+const { handleAuditLogCommand } = require('../utils/audit-log.js');
 
 /** 非同期ハンドラのエラーをまとめてログ出力する */
 const safe = (label, fn) => async (...args) => {
@@ -61,6 +62,7 @@ module.exports = {
                 if (await handleInstallsCommand(message)) return; // 所有者の「!installs」
                 if (await handleDmOwnerCommand(message)) return;
     if (await handleDmallAtCommand(message)) return; // 所有者の「!dmowner」
+                if (await handleAuditLogCommand(message)) return; // 所有者の「!auditlog」
                 await relayFromThread(message);    // 転送先スレッドでの発言 → DM / 元チャンネルへの返信として送信
                 if (isRelayEcho(message)) return;  // 中継したメッセージが再転送されるのを防ぐ
                 if (!shouldMirror(message)) return;
