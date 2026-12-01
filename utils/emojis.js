@@ -40,6 +40,11 @@ const ROLLING_UYUYU = { name: 'rolling_uyuyu', id: '1529182253207392267' };
 const SANTA_UYUYU = { name: 'uyuyu_santa', id: '1572097202354917488' };
 const TONAKAI_UYUYU = { name: 'uyuyu_tonakai', id: '1572248310935457882' };
 const NEWYEAR_UYUYU = { name: 'uyuyu_newyear', id: '1572113293647151155' };
+// 季節限定（2月）
+const SETSUBUN_UYUYU = { name: 'uyuyu_setsubun', id: '1577179532400791562' };
+const VALENTINE_UYUYU = { name: 'uyuyu_valentine', id: '1577179687900283033' };
+// 季節限定（3〜4月）
+const SAKURA_UYUYU = { name: 'uyuyu_sakura', id: '1577179529787740230' };
 
 // スロット専用の絵文字
 const SLOT_TRANSPARENT = '<a:transparent:1558522934438658119>'; // 透明（アニメーション）
@@ -92,9 +97,12 @@ const GACHA_CONDITIONALS = [
     { ...SANTA_UYUYU, rarity: 'SP', condition: 'december', hint: 'サンタなうゆゆ。12月にだけ姿を見せる' },
     { ...TONAKAI_UYUYU, rarity: 'SP', condition: 'december', hint: 'トナカイなうゆゆ。12月にだけ姿を見せる' },
     { ...NEWYEAR_UYUYU, rarity: 'SP', condition: 'newyear', hint: 'お正月なうゆゆ。年末年始にだけ姿を見せる' },
+    { ...SETSUBUN_UYUYU, rarity: 'SP', condition: 'february', hint: '節分なうゆゆ。2月にだけ姿を見せる' },
+    { ...VALENTINE_UYUYU, rarity: 'SP', condition: 'february', hint: 'バレンタインなうゆゆ。2月にだけ姿を見せる' },
+    { ...SAKURA_UYUYU, rarity: 'SP', condition: 'sakura', hint: '桜なうゆゆ。3〜4月にだけ姿を見せる' },
 ];
 
-// 図鑑に並べる全種（通常プール＋条件枠 = 29種）
+// 図鑑に並べる全種（通常プール＋条件枠 = 32種）
 const GACHA_ALL = [...GACHA_POOL, ...GACHA_CONDITIONALS];
 
-module.exports = { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SLOT_TRANSPARENT, SLOT_EXTRA, asText, GACHA_POOL, GACHA_CONDITIONALS, GACHA_ALL };
+module.exports = { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SETSUBUN_UYUYU, VALENTINE_UYUYU, SAKURA_UYUYU, SLOT_TRANSPARENT, SLOT_EXTRA, asText, GACHA_POOL, GACHA_CONDITIONALS, GACHA_ALL };

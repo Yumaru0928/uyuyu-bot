@@ -157,6 +157,25 @@ async function main() {
     console.log('条件ドロップ（勝利日=take / 深夜=sleeping / 12月=santa / 年末年始=newyear が混ざって排出される）: OK');
   }
 
+  // ---- 季節限定（2月=setsubun/valentine / 3〜4月=sakura） ----
+  {
+    assert.strictEqual(gacha.isFebruaryJst(jst(2027, 2, 1, 12)), true);
+    assert.strictEqual(gacha.isFebruaryJst(jst(2027, 1, 31, 12)), false);
+    assert.strictEqual(gacha.isFebruaryJst(jst(2027, 3, 1, 12)), false);
+    const febPool = gacha.buildPool({ date: jst(2027, 2, 14, 12), wonToday: false });
+    assert(febPool.some((e) => e.name === 'uyuyu_setsubun'), '2月に uyuyu_setsubun がプールに無い');
+    assert(febPool.some((e) => e.name === 'uyuyu_valentine'), '2月に uyuyu_valentine がプールに無い');
+    assert(!febPool.some((e) => e.name === 'uyuyu_sakura'), '2月に uyuyu_sakura が混ざっている');
+
+    assert.strictEqual(gacha.isSakuraSeasonJst(jst(2027, 3, 1, 12)), true);
+    assert.strictEqual(gacha.isSakuraSeasonJst(jst(2027, 4, 30, 12)), true);
+    assert.strictEqual(gacha.isSakuraSeasonJst(jst(2027, 5, 1, 12)), false);
+    const aprPool = gacha.buildPool({ date: jst(2027, 4, 1, 12), wonToday: false });
+    assert(aprPool.some((e) => e.name === 'uyuyu_sakura'), '4月に uyuyu_sakura がプールに無い');
+    assert(!aprPool.some((e) => e.name === 'uyuyu_setsubun'), '4月に uyuyu_setsubun が混ざっている');
+    console.log('条件ドロップ（2月=setsubun/valentine / 3〜4月=sakura が混ざって排出される）: OK');
+  }
+
   // ---- 育成枠 ----
   {
     assert.strictEqual(gacha.frameTier(0), 'none');
@@ -218,8 +237,8 @@ async function main() {
     console.log('記録の保存と読み戻し: OK');
   }
 
-  // 図鑑の全種は29種（通常プール23＋条件枠6）
-  assert.strictEqual(GACHA_ALL.length, 29);
+  // 図鑑の全種は32種（通常プール23＋条件枠9）
+  assert.strictEqual(GACHA_ALL.length, 32);
 
   try { fs.unlinkSync(TMP_FILE); } catch { /* 後片付け */ }
   console.log('test-gacha: OK');

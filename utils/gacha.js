@@ -7,7 +7,8 @@
 //   組み合わせは ISO 週番号と名前のハッシュから決定的に算出するので全員共通・DB不要。
 //   ハッシュ順で選ぶため、プールに絵文字が増えても既存のお休みは入れ替わらない。
 // ・条件ドロップ: 対戦で勝った日（uyuyu_take）／深夜 JST 0〜5時（uyuyu_sleeping）／
-//   12月（uyuyu_santa／uyuyu_tonakai）／年末年始 12/29〜1/3（uyuyu_newyear）のときだけ
+//   12月（uyuyu_santa／uyuyu_tonakai）／年末年始 12/29〜1/3（uyuyu_newyear）／
+//   2月（uyuyu_setsubun／uyuyu_valentine）／3〜4月（uyuyu_sakura）のときだけ
 //   低確率枠としてプールに混ざる。rolling_uyuyu はガチャからは出ない（リアクション経由のみ）
 // ・10連の最後の1枠は R 以上確定
 // ・時刻判定（深夜・日次）はすべて JST 基準（サーバーが UTC でもずれないよう +9時間で計算する）
@@ -47,6 +48,17 @@ function isNightJst(date = new Date()) {
 /** 12月（JST）かどうか（uyuyu_santa／uyuyu_tonakai の季節判定） */
 function isDecemberJst(date = new Date()) {
   return toJst(date).getUTCMonth() === 11;
+}
+
+/** 2月（JST）かどうか（uyuyu_setsubun／uyuyu_valentine の季節判定） */
+function isFebruaryJst(date = new Date()) {
+  return toJst(date).getUTCMonth() === 1;
+}
+
+/** 桜の季節（JST 3〜4月）かどうか（uyuyu_sakura の季節判定） */
+function isSakuraSeasonJst(date = new Date()) {
+  const month = toJst(date).getUTCMonth();
+  return month === 2 || month === 3;
 }
 
 /** 年末年始（JST 12/29〜1/3）かどうか（uyuyu_newyear の季節判定） */
@@ -128,6 +140,8 @@ function buildPool({ date = new Date(), wonToday = false } = {}) {
     if (c.condition === 'night' && isNightJst(date)) pool.push({ ...c, weight: condWeight });
     if (c.condition === 'december' && isDecemberJst(date)) pool.push({ ...c, weight: condWeight });
     if (c.condition === 'newyear' && isNewYearJst(date)) pool.push({ ...c, weight: condWeight });
+    if (c.condition === 'february' && isFebruaryJst(date)) pool.push({ ...c, weight: condWeight });
+    if (c.condition === 'sakura' && isSakuraSeasonJst(date)) pool.push({ ...c, weight: condWeight });
   }
   return pool;
 }
@@ -178,6 +192,8 @@ module.exports = {
   isNightJst,
   isDecemberJst,
   isNewYearJst,
+  isFebruaryJst,
+  isSakuraSeasonJst,
   isoWeekKey,
   getRestingNames,
   buildPool,

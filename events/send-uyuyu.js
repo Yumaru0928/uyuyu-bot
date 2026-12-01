@@ -1,7 +1,7 @@
 const { Events } = require('discord.js');
 const { getChannelConfig } = require('../utils/channel-config.js');
-const { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU } = require('../utils/emojis.js');
-const { ROLLING_RATE, isDecemberJst, isNewYearJst } = require('../utils/gacha.js');
+const { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SETSUBUN_UYUYU, VALENTINE_UYUYU, SAKURA_UYUYU } = require('../utils/emojis.js');
+const { ROLLING_RATE, isDecemberJst, isNewYearJst, isFebruaryJst, isSakuraSeasonJst } = require('../utils/gacha.js');
 const gachaCollection = require('../utils/gacha-collection.js');
 const activity = require('../utils/activity-ring.js');
 
@@ -13,6 +13,9 @@ const ROLLING_TEXT = `${ROLLING_UYUYU.name}:${ROLLING_UYUYU.id}`;
 const SANTA_TEXT = `${SANTA_UYUYU.name}:${SANTA_UYUYU.id}`;
 const TONAKAI_TEXT = `${TONAKAI_UYUYU.name}:${TONAKAI_UYUYU.id}`;
 const NEWYEAR_TEXT = `${NEWYEAR_UYUYU.name}:${NEWYEAR_UYUYU.id}`;
+const SETSUBUN_TEXT = `${SETSUBUN_UYUYU.name}:${SETSUBUN_UYUYU.id}`;
+const VALENTINE_TEXT = `${VALENTINE_UYUYU.name}:${VALENTINE_UYUYU.id}`;
+const SAKURA_TEXT = `${SAKURA_UYUYU.name}:${SAKURA_UYUYU.id}`;
 
 // リアクションを付けられなくても異常ではないエラー（ログに流さない）
 //  10008: メッセージがもう無い / 90001: 相手にブロックされている / 50013: 権限が無い
@@ -57,6 +60,8 @@ module.exports = {
         const candidates = [...Emojis];
         if (isDecemberJst()) candidates.push(SANTA_TEXT, TONAKAI_TEXT);
         if (isNewYearJst()) candidates.push(NEWYEAR_TEXT);
+        if (isFebruaryJst()) candidates.push(SETSUBUN_TEXT, VALENTINE_TEXT);
+        if (isSakuraSeasonJst()) candidates.push(SAKURA_TEXT);
         const emoji = isRolling
             ? ROLLING_TEXT
             : candidates[Math.floor(Math.random() * candidates.length)];
