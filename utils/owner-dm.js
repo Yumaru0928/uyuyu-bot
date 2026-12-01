@@ -1,0 +1,68 @@
+// owner-dm.js
+// Bot所有者専用コマンド「!dmowner <サーバーID> <本文>」。
+// 指定したサーバー（Botが導入されているサーバー）の所有者に、BotからDMで本文をそのまま送る。
+// 導入先サーバーの管理者へ、機能の使い方や設定のお願いを届けるための土台として用意した。
+// 相手がこのDMに返信すると、通常のDMと同じく窓口（フォーラム「message」）へ転送される。
+const { getOwnerId } = require('./installs.js');
+
+const COMMAND = '!dmowner';
+const MAX_DM_LENGTH = 2000;
+
+// 「!dmowner <サーバーID> <本文>」を分解する。形式が違えば null。
+function parseDmOwnerCommand(content) {
+    if (typeof content !== 'string') return null;
+    const m = content.trim().match(/^!dmowner\s+(\d{17,20})\s+([\s\S]+)$/);
+    if (!m) return null;
+    const body = m[2].trim();
+    if (!body) return null;
+    return { guildId: m[1], body };
+}
+
+/**
+ * 「!dmowner」をBotの所有者が送ったときに、そのサーバーの所有者へDMを送る。
+ * 所有者以外・コマンド以外のメッセージには何もしない。
+ * @returns {Promise<boolean>} 処理した場合 true
+ */
+async function handleDmOwnerCommand(message) {
+    const content = message.content?.trim() ?? '';
+    if (!content.startsWith(COMMAND)) return false;
+
+    // 所有者以外には反応しない（通常のメッセージとして処理させる）
+    if (message.author.id !== (await getOwnerId(message.client))) return false;
+
+    const noMention = { allowedMentions: { parse: [], repliedUser: false } };
+    const parsed = parseDmOwnerCommand(content);
+    if (!parsed) {
+        await message.reply({ content: '使い方：`!dmowner <サーバーID> <送る本文>`', ...noMention });
+        return true;
+    }
+    if (parsed.body.length > MAX_DM_LENGTH) {
+        await message.reply({ content: `本文が長すぎるよ（${parsed.body.length}文字）。DMは${MAX_DM_LENGTH}文字まで。`, ...noMention });
+        return true;
+    }
+
+    const client = message.client;
+    const guild = client.guilds.cache.get(parsed.guildId)
+        ?? (await client.guilds.fetch(parsed.guildId).catch(() => null));
+    if (!guild) {
+        await message.reply({ content: `サーバー（${parsed.guildId}）が見つからない。Botが入っていないサーバーには送れないよ。`, ...noMention });
+        return true;
+    }
+
+    const owner = await client.users.fetch(guild.ownerId).catch(() => null);
+    if (!owner) {
+        await message.reply({ content: `「${guild.name}」の所有者が取得できなかった。`, ...noMention });
+        return true;
+    }
+
+    try {
+        await owner.send(parsed.body);
+    } catch {
+        await message.reply({ content: `「${guild.name}」の所有者（@${owner.username}）に送れなかった。DMが閉じられている可能性が高いよ。`, ...noMention });
+        return true;
+    }
+    await message.reply({ content: `「${guild.name}」の所有者（@${owner.username}）にDMを送ったよ。返信はDM窓口に届く。`, ...noMention });
+    return true;
+}
+
+module.exports = { parseDmOwnerCommand, handleDmOwnerCommand };
