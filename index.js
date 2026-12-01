@@ -649,6 +649,19 @@ client.on(Events.InteractionCreate, async interaction => {
         return;
     }
 
+    // 入力補完（autocomplete）はコマンド実行とは別に捌く
+    if (interaction.isAutocomplete()) {
+        const command = interaction.client.commands.get(interaction.commandName);
+        if (command && typeof command.autocomplete === 'function') {
+            try {
+                await command.autocomplete(interaction);
+            } catch (error) {
+                console.error('[Autocomplete] 処理に失敗しました:', error);
+            }
+        }
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
     activity.record(`cmd:/${interaction.commandName}`);
 

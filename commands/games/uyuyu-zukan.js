@@ -1,17 +1,59 @@
-const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { GACHA_ALL } = require('../../utils/emojis.js');
 const gacha = require('../../utils/gacha.js');
 const collection = require('../../utils/gacha-collection.js');
 const gachaImage = require('../../utils/gacha-image.js');
+const { buildDetail } = require('../../utils/zukan-detail.js');
 
 const TIER_LABEL = { gold: '🥇金枠', silver: '🥈銀枠', normal: '登録済み', none: '未所持' };
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('uyuyu-zukan')
-        .setDescription('うゆゆ絵文字の図鑑（自分の所持状況）を表示します'),
+        .setDescription('うゆゆ絵文字の図鑑（自分の所持状況）を表示します')
+        .addStringOption(option => option
+            .setName('emoji')
+            .setDescription('詳細を見たい絵文字の名前（例：uyuyu_blur）。省略すると図鑑全体を表示')
+            .setRequired(false)
+            .setAutocomplete(true)),
+
+    // 絵文字名の入力補完（名前の一部でも候補を出す）
+    async autocomplete(interaction) {
+        const focused = interaction.options.getFocused().toLowerCase();
+        const choices = GACHA_ALL
+            .filter(e => e.name.toLowerCase().includes(focused))
+            .slice(0, 25)
+            .map(e => ({ name: `${e.name}（${e.rarity}）`, value: e.name }));
+        await interaction.respond(choices);
+    },
 
     async execute(interaction) {
+        // 絵文字が指定されたら、その絵文字の詳細だけを返す
+        const query = interaction.options.getString('emoji');
+        if (query) {
+            const entry = GACHA_ALL.find(e => e.name.toLowerCase() === query.trim().toLowerCase());
+            if (!entry) {
+                await interaction.reply({ content: `「${query}」という絵文字は図鑑にないみたい。名前は入力補完から選んでみてね。`, flags: MessageFlags.Ephemeral });
+                return;
+            }
+            await interaction.deferReply();
+            const { items } = collection.getCollection(interaction.user.id);
+            const d = buildDetail(entry, items[entry.name] ?? 0, new Date());
+            const embed = new EmbedBuilder()
+                .setTitle(`📖 うゆゆ図鑑 ＞ ${d.name}`)
+                .setColor(d.color)
+                .setThumbnail(d.imageUrl)
+                .setDescription(d.flavorHidden ? '（未所持のため、フレーバーは伏せられている）' : `*${d.flavor}*`)
+                .addFields(
+                    { name: 'レアリティ', value: d.rarity, inline: true },
+                    { name: '所持数', value: d.owned ? `×${d.count}` : '未所持', inline: true },
+                    { name: '育成枠', value: d.frameText, inline: true },
+                    { name: '入手方法', value: d.obtainText },
+                );
+            await interaction.editReply({ embeds: [embed] });
+            return;
+        }
+
         await interaction.deferReply();
 
         const userId = interaction.user.id;
