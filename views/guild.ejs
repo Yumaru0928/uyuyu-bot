@@ -6,6 +6,8 @@
   // Auto-React を無効にしているチャンネルのID
   const disabledReact = Array.isArray(guildConfig.disableAutoReact) ? guildConfig.disableAutoReact : [];
   const reactOnCount = channels.filter(c => !disabledReact.includes(c.id)).length;
+  // Auto-React のサーバー全体無効化が有効かどうか
+  const reactAllDisabled = guildConfig.disableAutoReactAll === true;
   const deleteLogSet = channels.some(c => c.id === guildConfig.deleteLogChannel);
   const levelUpSet = channels.some(c => c.id === guildConfig.levelUpChannel);
   const babanukiSet = channels.some(c => c.id === guildConfig.babanukiChannel);
@@ -27,7 +29,7 @@
   const tabs = [
     { id: 'delete-log', label: '削除ログ', on: deleteLogSet },
     { id: 'levelup', label: 'レベルアップ通知', on: levelUpSet },
-    { id: 'auto-react', label: 'Auto-React', on: reactOnCount > 0 },
+    { id: 'auto-react', label: 'Auto-React', on: reactOnCount > 0 && !reactAllDisabled },
     { id: 'honeypot', label: 'ハニーポット', on: honeypotSet },
     { id: 'babanuki', label: 'ババ抜き', on: babanukiSet },
     { id: 'mahjong', label: '麻雀', on: mahjongSet },
@@ -105,7 +107,18 @@
                             <h2 class="panel-title" id="auto-react-title">Auto-React</h2>
                             <p class="panel-lead">「うゆゆ」などを含むメッセージに、うゆゆ絵文字を自動でつけます。つけたくないチャンネルはオフにしてください。</p>
                         </div>
-                        <span class="status<%= reactOnCount ? '' : ' status--off' %>"><%= reactOnCount %> / <%= channels.length %> チャンネルで有効</span>
+                        <span class="status<%= reactAllDisabled || !reactOnCount ? ' status--off' : '' %>"><%= reactAllDisabled ? 'サーバー全体で無効化中' : `${reactOnCount} / ${channels.length} チャンネルで有効` %></span>
+                    </div>
+                    <div class="field">
+                        <ul class="switch-list">
+                            <li>
+                                <label class="switch">
+                                    <input class="switch-input" type="checkbox" name="disableAutoReactAll" value="1"<%= reactAllDisabled ? ' checked' : '' %>>
+                                    <span class="switch-name">サーバー全体で無効化する</span>
+                                </label>
+                            </li>
+                        </ul>
+                        <p class="field-help">オンにすると、すべてのチャンネルで自動リアクションが止まります。下のチャンネルごとの設定はそのまま残り、全体の無効化をやめると再び効きます。サーバー内のチャンネルで /disable-auto-react-server を実行しても切り替えられます。</p>
                     </div>
                     <% if (channels.length) { %>
                     <ul class="switch-list">
