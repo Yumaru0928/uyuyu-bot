@@ -1,6 +1,6 @@
 {
   "name": "uyuyu-bot",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Discord Bot「うゆゆBot」と、設定用のWebダッシュボード",
   "main": "index.js",
   "scripts": {
