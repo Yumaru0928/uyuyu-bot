@@ -325,14 +325,36 @@ function hashSeed(s) {
     return h;
 }
 
+// 一時的なブースト（team Chinpans 向け）：自動リアクションの止め方を知らせるため、
+// このサーバーでは /disable-auto-react-server に関するTipsを多めに出す。
+// ★ team Chinpans がサーバー全体の無効化（または問題チャンネルの無効化）を設定したのを確認したら、
+//   この仕掛け（BOOST_GUILD_ID / BOOST_COMMAND と pickTip 内のブースト判定）は削除すること。
+const BOOST_GUILD_ID = '1425786331661078600'; // team Chinpans（Botの導入サーバー一覧で確認したID）
+const BOOST_COMMAND = 'disable-auto-react-server';
+
+function boostPool() {
+    return [
+        ...(TIPS[BOOST_COMMAND] || []),
+        ...GLOBAL_TIPS.filter(t => t.includes(BOOST_COMMAND)),
+        ...activeNewFeatures().filter(t => t.includes(BOOST_COMMAND)),
+    ];
+}
+
 // seed（interaction.idなど）から決定的に1つ選ぶ。
 // 配分は「実用3割・新機能2割・機能紹介1割・ネタ4割」。
-function pickTip(commandName, seed) {
+function pickTip(commandName, seed, guildId) {
     const own = TIPS[commandName] && TIPS[commandName].length ? TIPS[commandName] : null;
     const fresh = activeNewFeatures();
     const base = String(seed == null ? '' : seed) + ':' + String(commandName == null ? '' : commandName);
-    const bucket = hashSeed(base) % 10;
     const h = hashSeed(base + '#pick');
+    // ブースト対象サーバーでは約7割、コマンド紹介プールから出す
+    if (guildId && String(guildId) === BOOST_GUILD_ID) {
+        const pool = boostPool();
+        if (pool.length && hashSeed(base + '#boost') % 10 < 7) {
+            return pool[h % pool.length];
+        }
+    }
+    const bucket = hashSeed(base) % 10;
     let list = null;
     if (bucket < 3 && own) list = own;
     else if (bucket < 5 && fresh.length) list = fresh;
@@ -344,9 +366,9 @@ function pickTip(commandName, seed) {
 
 // EmbedのフッターにTipsを足す。既存フッターがある場合は改行して追記する。
 // 足したら true、足さなかったら false（付与済み・フッター上限2048字超など）。
-function addTipToEmbed(embed, commandName, seed) {
+function addTipToEmbed(embed, commandName, seed, guildId) {
     if (!embed || typeof embed !== 'object') return false;
-    const tipLine = TIP_MARKER + ' ' + pickTip(commandName, seed);
+    const tipLine = TIP_MARKER + ' ' + pickTip(commandName, seed, guildId);
     if (embed.data && typeof embed.data === 'object') {
         // EmbedBuilder
         const footer = embed.data.footer || {};
@@ -369,11 +391,11 @@ function addTipToEmbed(embed, commandName, seed) {
 }
 
 // reply / editReply / followUp のペイロード先頭EmbedへTipsを差し込む
-function applyTipsToPayload(options, commandName, seed) {
+function applyTipsToPayload(options, commandName, seed, guildId) {
     if (!options || typeof options !== 'object') return;
     if (!Array.isArray(options.embeds) || options.embeds.length === 0) return;
     try {
-        addTipToEmbed(options.embeds[0], commandName, seed);
+        addTipToEmbed(options.embeds[0], commandName, seed, guildId);
     } catch {
         // Tips付与の失敗でコマンド実行を止めない
     }
@@ -386,15 +408,16 @@ function wrapInteraction(interaction) {
     if (!interaction || interaction[WRAPPED]) return;
     const commandName = interaction.commandName;
     const seed = interaction.id;
+    const guildId = interaction.guildId || null;
     for (const method of ['reply', 'editReply', 'followUp']) {
         if (typeof interaction[method] !== 'function') continue;
         const original = interaction[method].bind(interaction);
         interaction[method] = (options) => {
-            applyTipsToPayload(options, commandName, seed);
+            applyTipsToPayload(options, commandName, seed, guildId);
             return original(options);
         };
     }
     interaction[WRAPPED] = true;
 }
 
-module.exports = { TIPS, GLOBAL_TIPS, NEW_FEATURES, activeNewFeatures, FLAVOR_TIPS, FALLBACK_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction };
+module.exports = { TIPS, GLOBAL_TIPS, NEW_FEATURES, activeNewFeatures, FLAVOR_TIPS, FALLBACK_TIPS, TIP_MARKER, pickTip, addTipToEmbed, applyTipsToPayload, wrapInteraction, BOOST_GUILD_ID, BOOST_COMMAND, boostPool };
