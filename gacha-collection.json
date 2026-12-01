@@ -520,6 +520,19 @@
       },
       "total": 1,
       "updatedAt": 1796082854231
+    },
+    "1358085486966472956": {
+      "items": {
+        "uyuyu_tonakai": 1,
+        "uyuyu_crashed": 2,
+        "uyuyu_null": 1,
+        "uyuyu_screw": 1,
+        "uyuyu_uhe": 2,
+        "uyuyu_sweating": 2,
+        "uyuyu_rainbow_abstracted": 1
+      },
+      "total": 10,
+      "updatedAt": 1796151150198
     }
   },
   "wins": {
