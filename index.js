@@ -311,7 +311,8 @@ client.on('ready', () => {
     const activities = [
         { name: `/help`, type: ActivityType.Watching },
         { name: 'うゆゆ をプレイ中', type: ActivityType.Playing },
-        { name: 'うゆゆガチャ：/uyuyu-gacha をプレイ中', type: ActivityType.Playing }
+        { name: 'うゆゆガチャ：/uyuyu-gacha をプレイ中', type: ActivityType.Playing },
+        { name: `Ver. ${require('./package.json').version}`, type: ActivityType.Playing }
     ];
 
     // マイクラサーバーの状態に応じて、ステータスの表示を1つ追加する
