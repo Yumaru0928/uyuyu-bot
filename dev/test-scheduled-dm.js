@@ -58,6 +58,27 @@ const BODY = '# お知らせ\n本文です。';
     assert.equal(scheduled.parseDmallAtCommand('!dmowner 123 本文', NOW), null);
   });
 
+  await test('parse: 日付指定（当日・未来）を受け付ける', () => {
+    const sameDay = scheduled.parseDmallAtCommand(`!dmall-at 2026-12-01 11:00\n${BODY}`, NOW);
+    assert.equal(sameDay.ok, true);
+    assert.equal(sameDay.fireAt, Date.UTC(2026, 11, 1, 2, 0, 0));
+    const future = scheduled.parseDmallAtCommand(`!dmall-at 2027-01-01 11:00\n${BODY}`, NOW);
+    assert.equal(future.ok, true);
+    assert.equal(future.fireAt, Date.UTC(2027, 0, 1, 2, 0, 0));
+  });
+
+  await test('parse: 過去の日付は past、存在しない日付は format', () => {
+    assert.deepEqual(
+      scheduled.parseDmallAtCommand('!dmall-at 2026-11-30 11:00\n本文', NOW),
+      { ok: false, reason: 'past' });
+    assert.deepEqual(
+      scheduled.parseDmallAtCommand('!dmall-at 2027-02-30 11:00\n本文', NOW),
+      { ok: false, reason: 'format' });
+    assert.deepEqual(
+      scheduled.parseDmallAtCommand('!dmall-at 2026-13-01 11:00\n本文', NOW),
+      { ok: false, reason: 'format' });
+  });
+
   await test('parse: 2000字超は too-long', () => {
     const r = scheduled.parseDmallAtCommand(`!dmall-at 11:00\n${'あ'.repeat(2001)}`, NOW);
     assert.deepEqual(r, { ok: false, reason: 'too-long' });

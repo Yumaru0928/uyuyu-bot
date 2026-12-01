@@ -2,7 +2,7 @@
 
 // サーバー所有者へのDMの一斉送信「予約」（!dmall-at）の保存と発火スケジューラ
 //
-// ・所有者が事前に予約しておくと、指定時刻（JST・当日）に Bot が全導入サーバーの
+// ・所有者が事前に予約しておくと、指定日時（JST）に Bot が全導入サーバーの
 //   所有者へ同じ文面をDMする。操作できない時間帯に送りたいとき用。
 // ・保存は utils/reminders.js と同じ utils/json-store.js（data ブランチへ自動保存、
 //   起動時は index.js が gameStores 経由で読み戻す）ので、再起動しても予約は残る。
@@ -67,20 +67,34 @@ function jstTodayEpoch(hour, minute, nowMs) {
 }
 
 /**
- * 「!dmall-at HH:MM 本文…」を解析する。
+ * 「!dmall-at HH:MM 本文…」または「!dmall-at YYYY-MM-DD HH:MM 本文…」を解析する。
+ * 日付を省略すると当日の時刻として扱う（どちらもJST）。
  * @returns {{ ok: true, fireAt: number, body: string } | { ok: false, reason: string } | null}
  *   コマンドでなければ null。
  */
 function parseDmallAtCommand(content, nowMs = Date.now()) {
   if (typeof content !== 'string' || !content.startsWith('!dmall-at')) return null;
-  const m = content.match(/^!dmall-at\s+(\d{1,2}):(\d{2})\s+([\s\S]+)$/);
+  const m = content.match(/^!dmall-at\s+(?:(\d{4})-(\d{2})-(\d{2})\s+)?(\d{1,2}):(\d{2})\s+([\s\S]+)$/);
   if (!m) return { ok: false, reason: 'format' };
-  const hour = Number(m[1]);
-  const minute = Number(m[2]);
-  const body = m[3].trim();
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+  const body = m[6].trim();
   if (hour > 23 || minute > 59 || !body) return { ok: false, reason: 'format' };
   if (body.length > MAX_BODY_LENGTH) return { ok: false, reason: 'too-long' };
-  const fireAt = jstTodayEpoch(hour, minute, nowMs);
+  let fireAt;
+  if (m[1] !== undefined) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    fireAt = Date.UTC(year, month - 1, day, hour, minute, 0, 0) - JST_OFFSET_MS;
+    // 存在しない日付（2月30日など）は月またぎでずれるので弾く
+    const check = new Date(fireAt + JST_OFFSET_MS);
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+      return { ok: false, reason: 'format' };
+    }
+  } else {
+    fireAt = jstTodayEpoch(hour, minute, nowMs);
+  }
   if (fireAt <= nowMs) return { ok: false, reason: 'past' };
   return { ok: true, fireAt, body };
 }
