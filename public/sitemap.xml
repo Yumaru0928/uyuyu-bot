@@ -8,6 +8,14 @@
     <priority>1.0</priority>
   </url>
 
+  <!-- アップデート情報 -->
+  <url>
+    <loc>https://uyuyu-bot.onrender.com/updates.html</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
   <!-- 利用規約 -->
   <url>
     <loc>https://uyuyu-bot.onrender.com/terms.html</loc>
