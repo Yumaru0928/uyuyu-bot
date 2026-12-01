@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, version: djsVersion, ButtonBuilder, ButtonStyle, ActionRowBuilder} = require('discord.js');
 const process = require('node:process');
+const { version: botVersion } = require('../../package.json');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -31,6 +32,7 @@ module.exports = {
             .addFields(
                 { name: '👑 Bot名', value: `${client.user.tag}`, inline: true },
                 { name: '🆔 Bot ID', value: `${client.user.id}`, inline: true },
+                { name: '🔖 バージョン', value: `Ver. ${botVersion}`, inline: true },
                 { name: '🏓 WebSocket Ping', value: `${wsPing} ms`, inline: true },
                 { name: '📊 参加サーバー数', value: `${guildCount} サーバー`, inline: true },
                 { name: '👥 総ユーザー数', value: `${userCount} 人`, inline: true },
