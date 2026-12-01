@@ -40,8 +40,12 @@ module.exports = {
         // 1. キーワードが含まれないメッセージは、設定ファイルを見るまでもなく終了（大文字小文字は区別しない）
         if (!KEYWORDS.test(message.content.normalize('NFKC'))) return;
 
-        // 2. 設定ファイル（config-channels.json）から、このチャンネルが無効化されていないか確認
-        const disabledChannels = getChannelConfig()[message.guild.id]?.disableAutoReact || [];
+        // 2. 設定ファイル（config-channels.json）から、無効化されていないか確認
+        // サーバー全体で無効化されている場合は、チャンネル単位の設定より先に終了する
+        // （全体を解除すれば、チャンネル単位の設定がそのまま再び効く）
+        const guildReactConfig = getChannelConfig()[message.guild.id] || {};
+        if (guildReactConfig.disableAutoReactAll) return;
+        const disabledChannels = guildReactConfig.disableAutoReact || [];
         if (disabledChannels.includes(message.channel.id)) return;
 
         activity.record('event:uyuyu-react');

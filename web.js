@@ -617,6 +617,8 @@ app.post('/dashboard/:guildId', remember.restoreLogin, async (req, res, next) =>
         const deleteLogChannel = String(req.body.deleteLogChannel || '');
         const levelUpChannel = String(req.body.levelUpChannel || '');
         const reactOn = new Set(toArray(req.body.autoReact));
+        // Auto-React のサーバー全体無効化スイッチ（チェックボックスは未チェックだと項目ごと届かないので「'1' かどうか」で判定する）
+        const autoReactAllDisabled = req.body.disableAutoReactAll === '1';
 
         if (deleteLogChannel && !channelIds.has(deleteLogChannel)) {
             return res.status(400).send('削除ログの送信先に指定できないチャンネルです。');
@@ -685,6 +687,13 @@ app.post('/dashboard/:guildId', remember.restoreLogin, async (req, res, next) =>
                     guildConfig.mahjongChannel = mahjongChannel;
                 } else {
                     delete guildConfig.mahjongChannel;
+                }
+
+                // Auto-React のサーバー全体無効化（チャンネルごとの設定はそのまま残し、解除すれば再び効く）
+                if (autoReactAllDisabled) {
+                    guildConfig.disableAutoReactAll = true;
+                } else {
+                    delete guildConfig.disableAutoReactAll;
                 }
 
                 // Auto-React を無効にするチャンネル = 「画面に出ていてオフにされたもの」
