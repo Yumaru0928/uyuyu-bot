@@ -10,6 +10,7 @@ const {
     isRelayEcho,
 } = require('../utils/webhooksend.js');
 const { trackInteractionUser, handleInstallsCommand } = require('../utils/installs.js');
+const { handleDmOwnerCommand } = require('../utils/owner-dm.js');
 
 /** 非同期ハンドラのエラーをまとめてログ出力する */
 const safe = (label, fn) => async (...args) => {
@@ -58,6 +59,7 @@ module.exports = {
             Events.MessageCreate,
             safe('メッセージの転送', async (message) => {
                 if (await handleInstallsCommand(message)) return; // 所有者の「!installs」
+                if (await handleDmOwnerCommand(message)) return; // 所有者の「!dmowner」
                 await relayFromThread(message);    // 転送先スレッドでの発言 → DM / 元チャンネルへの返信として送信
                 if (isRelayEcho(message)) return;  // 中継したメッセージが再転送されるのを防ぐ
                 if (!shouldMirror(message)) return;
