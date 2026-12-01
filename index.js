@@ -13,6 +13,8 @@ const { updateChannelConfig } = require('./utils/channel-config.js');
 const aiMessages = require('./utils/ai-messages.js');
 const ratings = require('./utils/rating.js');     // 対戦ゲームのレート
 const sessions = require('./utils/sessions.js');  // 進行中の対局（再起動しても続きから遊べるようにする）
+const pendingChallenges = require('./utils/pending-challenges.js'); // 対戦申し込み（再起動をまたいでも応答できるよう保存する）
+const challenge = require('./utils/challenge.js'); // 対戦申し込みのボタン処理と期限切れの掃除
 const babanukiRecords = require('./utils/babanuki-records.js'); // Web版ババ抜きの勝敗記録（レートなし）
 const gachaCollection = require('./utils/gacha-collection.js'); // うゆゆガチャの図鑑（所持記録＋本日の対戦勝利者）
 const kifuRecords = require('./utils/kifu-store.js'); // 対戦ゲームの棋譜（30日保管・お気に入り・共有コード）
@@ -84,6 +86,7 @@ process.once('SIGTERM', async () => {
             aiMessages.flush().catch(error => console.error('[Shutdown] 記録の保存に失敗しました:', error)),
             ratings.flush().catch(error => console.error('[Shutdown] レートの保存に失敗しました:', error)),
             sessions.flush().catch(error => console.error('[Shutdown] 対局の保存に失敗しました:', error)),
+            pendingChallenges.flush().catch(error => console.error('[Shutdown] 対戦申し込みの保存に失敗しました:', error)),
             babanukiRecords.flush().catch(error => console.error('[Shutdown] ババ抜きの勝敗記録の保存に失敗しました:', error)),
             gachaCollection.flush().catch(error => console.error('[Shutdown] ガチャ図鑑の保存に失敗しました:', error)),
             kifuRecords.flush().catch(error => console.error('[Shutdown] 棋譜の保存に失敗しました:', error)),
@@ -299,6 +302,9 @@ client.on('ready', () => {
 
     // 所有者への一斉DM（!dmall-at）の発火スケジューラ
     scheduledOwnerDm.startScheduler(client);
+
+    // 対戦申し込みの期限切れ（24時間）の掃除
+    challenge.startSweeper(client);
 
     // 再起動前に進行中だった対局（オセロなど）を復元する。
     // コマンドが restoreSessions(client) を持っていれば自動で呼ぶ（対戦ゲームを増やしても index.js は触らなくてよい）
@@ -550,6 +556,7 @@ if (githubSettings()) {
 // 対戦ゲームのデータも data ブランチに保存する。
 //   ・レート        … ratings.json  （utils/rating.js）
 //   ・進行中の対局  … sessions.json （utils/sessions.js。再起動後に続きから遊べるようにする）
+//   ・対戦申し込み  … pending-challenges.json （utils/pending-challenges.js。承諾待ちの申し込み）
 //   ・ババ抜き勝敗  … babanuki-results.json （utils/babanuki-records.js。レートは付けず勝敗だけ）
 //   ・ガチャ図鑑    … gacha-collection.json （utils/gacha-collection.js。所持記録と本日の対戦勝利者）
 //   ・棋譜          … kifu-records.json （utils/kifu-store.js。30日保管、お気に入りは削除免除）
@@ -560,7 +567,7 @@ if (githubSettings()) {
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store];
+const gameStores = [ratings.store, sessions.store, pendingChallenges.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
@@ -625,6 +632,23 @@ for (const folder of commandFolders) {
 // ===================================================
 
 client.on(Events.InteractionCreate, async interaction => {
+    // 対戦申し込みのボタン（受ける/辞退）は、コマンドではなくこちらで受ける。
+    // 申し込みは保存されているため、時間切れ・再起動をまたいでも処理できる
+    if (interaction.isButton() && challenge.isChallengeButton(interaction.customId)) {
+        activity.record('challenge:button');
+        try {
+            await challenge.handleButton(interaction);
+        } catch (error) {
+            console.error('[challenge] 申し込みボタンの処理に失敗しました:', error);
+            try {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: '処理中にエラーが発生しました。もう一度お試しください。', flags: MessageFlags.Ephemeral });
+                }
+            } catch { /* 応答できなくても落とさない */ }
+        }
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
     activity.record(`cmd:/${interaction.commandName}`);
 

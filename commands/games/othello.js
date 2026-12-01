@@ -23,7 +23,7 @@ const rating = require('../../utils/rating');
 const gachaCollection = require('../../utils/gacha-collection');
 const kifuStore = require('../../utils/kifu-store');
 const sessions = require('../../utils/sessions');
-const { requestChallenge } = require('../../utils/challenge');
+const { issueChallenge, registerStarter } = require('../../utils/challenge');
 const { GAMES } = require('../../utils/games');
 
 const GAME_ID = 'othello'; // lib/games.js のキーと同じにする
@@ -180,25 +180,37 @@ function buildResult(game, text, { rematch = true } = {}) {
   };
 }
 
-// 再戦用の新しい対局を作る（先手・後手を入れ替える。確認ON/OFFなどの個人設定は本人のエントリごと移る）
-function createRematchGame(game) {
+// 新しい対局を作る（コマンド・再戦・申し込み承諾の共通）
+// players は先手・後手の割り当て済みのものを渡す。申し込みの記録（JSON化される）からでも
+// 組み立てられるよう、players / ranked / level / guildId だけで作れる形にしている
+function createGame({ players, ranked, level, guildId }) {
   return {
     board: core.createBoard(),
     turn: BLACK,
-    players: { [BLACK]: game.players[WHITE], [WHITE]: game.players[BLACK] },
-    ranked: game.ranked,
-    level: game.level,
-    guildId: game.guildId,
-    moves: [],
+    players,
+    ranked,
+    level,
+    guildId,
+    moves: [], // 棋譜用の着手列
     selectedCol: null,
     stage: 'col',
     sel: null,
     busy: false,
     notifyMessageId: null,
-    events: [],
-    note: null,
+    events: [], // 直近の着手・パスの表示用
+    note: null, // 復元したときの案内
     over: false,
   };
+}
+
+// 再戦用の新しい対局を作る（先手・後手を入れ替える。確認ON/OFFなどの個人設定は本人のエントリごと移る）
+function createRematchGame(game) {
+  return createGame({
+    players: { [BLACK]: game.players[WHITE], [WHITE]: game.players[BLACK] },
+    ranked: game.ranked,
+    level: game.level,
+    guildId: game.guildId,
+  });
 }
 
 // ---------- 進行 ----------
@@ -480,14 +492,15 @@ function startSession(game, message) {
       return;
     }
     // 人間同士: 相手の承諾を取る（対戦申し込みと同じ流れ）
+    // 申し込みを出して終わる。承諾されたら registerStarter 側で再戦の対局が始まる
     const opponentEntry = Object.values(next.players).find((pl) => pl.id !== i.user.id);
-    const res = await requestChallenge(i, {
+    await issueChallenge(i, {
+      gameId: GAME_ID,
       opponent: { id: opponentEntry.id },
-      gameLabel: GAMES[GAME_ID].label,
+      players: next.players,
+      level: next.level,
+      guildId: next.guildId,
     });
-    if (res.status !== 'accepted') return;
-    await res.interaction.update(buildPlayMessage(next));
-    startSession(next, res.message);
   }
 
   collector.on('collect', async (i) => {
@@ -692,6 +705,14 @@ async function restoreSessions(client) {
 }
 
 // ---------- コマンド本体 ----------
+// 対戦申し込みが承諾されたら、保存された設定から対局を組み立てて開始する
+// （申し込みは utils/challenge.js が保存し、ボタンは index.js 経由でここに届く）
+registerStarter(GAME_ID, async (rec, i) => {
+  const game = createGame({ players: rec.players, ranked: true, level: rec.level, guildId: rec.guildId });
+  await i.update(buildPlayMessage(game));
+  startSession(game, i.message);
+});
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('othello')
@@ -737,44 +758,31 @@ module.exports = {
 
     // 先手(黒)はランダム
     const challengerIsBlack = Math.random() < 0.5;
-    const game = {
-      board: core.createBoard(),
-      turn: BLACK,
+    const game = createGame({
       players: challengerIsBlack
         ? { [BLACK]: challengerEntry, [WHITE]: opponentEntry }
         : { [BLACK]: opponentEntry, [WHITE]: challengerEntry },
       ranked: !vsAi,
       level,
       guildId: interaction.guildId ?? null,
-      moves: [], // 棋譜用の着手列
-      selectedCol: null,
-      stage: 'col',
-      sel: null,
-      busy: false,
-      notifyMessageId: null,
-      events: [], // 直近の着手・パスの表示用
-      note: null, // 復元したときの案内
-      over: false,
-    };
-
-    let message;
+    });
 
     if (vsAi) {
       // Bot戦: 申し込みなしで即開始（Botが先手ならここで先に打つ）
       runAi(game);
       await interaction.reply(buildPlayMessage(game));
-      message = await interaction.fetchReply();
+      const message = await interaction.fetchReply();
+      startSession(game, message);
     } else {
-      // 人間戦: 承諾を待ってから開始（申し込み中の状態は保存しない。再起動で取り消される）
-      const res = await requestChallenge(interaction, {
+      // 人間戦: 申し込みを出して終わる。承諾されたら registerStarter 側で対局が始まる
+      // （申し込みは保存されるため、5分を過ぎても・再起動をまたいでも応答できる）
+      await issueChallenge(interaction, {
+        gameId: GAME_ID,
         opponent,
-        gameLabel: GAMES[GAME_ID].label,
+        players: game.players,
+        level,
+        guildId: interaction.guildId ?? null,
       });
-      if (res.status !== 'accepted') return;
-      await res.interaction.update(buildPlayMessage(game));
-      message = res.message;
     }
-
-    startSession(game, message);
   },
 };
