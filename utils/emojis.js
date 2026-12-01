@@ -28,6 +28,8 @@ const UYUYU_EMOJIS = [
     { name: 'uyuyu_abstracted', id: '1575335077192405054' },
     { name: 'uyuyu_rainbow_abstracted', id: '1575335080950497283' },
     { name: 'uyuyu_screw', id: '1575335289755279360' },
+    { name: 'uyuyu_blur', id: '1577177751276888206' },
+    { name: 'uyuyu_wailing', id: '1577177859087138846' },
     { name: 'uyuyun', id: '1558816474267910154' }
 ];
 
@@ -61,6 +63,7 @@ const GACHA_POOL = [
     { ...byName('uyuyu_null'), rarity: 'SR' },
     { ...byName('uyuyu_rainbow'), rarity: 'SR' },
     { ...byName('uyuyu_rainbow_abstracted'), rarity: 'SR' },
+    { ...byName('uyuyu_wailing'), rarity: 'SR' },
     { ...byName('uyuyu_peace_sign'), rarity: 'R' },
     { ...byName('uyuyu_hotcake'), rarity: 'R' },
     { ...byName('uyuyu_makeup'), rarity: 'R' },
@@ -69,6 +72,7 @@ const GACHA_POOL = [
     { ...byName('myumyumyu'), rarity: 'R' },
     { ...byName('uyuyu_abstracted'), rarity: 'R' },
     { ...byName('uyuyu_screw'), rarity: 'R' },
+    { ...byName('uyuyu_blur'), rarity: 'R' },
     { ...byName('uyuyu'), rarity: 'N' },
     { ...byName('uyuyu_crying'), rarity: 'N' },
     { ...byName('uyuyu_crashed'), rarity: 'N' },
@@ -90,7 +94,7 @@ const GACHA_CONDITIONALS = [
     { ...NEWYEAR_UYUYU, rarity: 'SP', condition: 'newyear', hint: 'お正月なうゆゆ。年末年始にだけ姿を見せる' },
 ];
 
-// 図鑑に並べる全種（通常プール＋条件枠 = 27種）
+// 図鑑に並べる全種（通常プール＋条件枠 = 29種）
 const GACHA_ALL = [...GACHA_POOL, ...GACHA_CONDITIONALS];
 
 module.exports = { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SLOT_TRANSPARENT, SLOT_EXTRA, asText, GACHA_POOL, GACHA_CONDITIONALS, GACHA_ALL };
