@@ -4,8 +4,10 @@
 // 導入先サーバーの管理者へ、機能の使い方や設定のお願いを届けるための土台として用意した。
 // 相手がこのDMに返信すると、通常のDMと同じく窓口（フォーラム「message」）へ転送される。
 const { getOwnerId } = require('./installs.js');
+const scheduled = require('./scheduled-owner-dm.js');
 
 const COMMAND = '!dmowner';
+const BROADCAST_COMMAND = '!dmall-at';
 const MAX_DM_LENGTH = 2000;
 
 // 「!dmowner <サーバーID> <本文>」を分解する。形式が違えば null。
@@ -65,4 +67,55 @@ async function handleDmOwnerCommand(message) {
     return true;
 }
 
-module.exports = { parseDmOwnerCommand, handleDmOwnerCommand };
+/**
+ * 「!dmall-at HH:MM 本文…」をBotの所有者が送ったときに、当日その時刻（JST）に
+ * 全導入サーバーの所有者へ一斉DMするよう予約する（コマンドを打ったサーバーは除く）。
+ * 所有者以外・コマンド以外のメッセージには何もしない。
+ * @returns {Promise<boolean>} 処理した場合 true
+ */
+async function handleDmallAtCommand(message) {
+    const content = message.content?.trim() ?? '';
+    if (!content.startsWith(BROADCAST_COMMAND)) return false;
+
+    // 所有者以外には反応しない（通常のメッセージとして処理させる）
+    if (message.author.id !== (await getOwnerId(message.client))) return false;
+
+    const noMention = { allowedMentions: { parse: [], repliedUser: false } };
+    const parsed = scheduled.parseDmallAtCommand(content);
+    if (!parsed || !parsed.ok) {
+        const reason = parsed?.reason;
+        const text = reason === 'past'
+            ? 'その時刻はもう過ぎてるよ。今日これから来る時刻を指定してね。'
+            : reason === 'too-long'
+                ? `本文が長すぎるよ。DMは${MAX_DM_LENGTH}文字まで。`
+                : '使い方：`!dmall-at HH:MM` の次の行から送る本文';
+        await message.reply({ content: text, ...noMention });
+        return true;
+    }
+
+    const targets = [...message.client.guilds.cache.values()]
+        .filter((g) => g.id !== message.guildId);
+    if (targets.length === 0) {
+        await message.reply({ content: '送り先のサーバーが無いよ（このサーバー以外にBotが入っていない）。', ...noMention });
+        return true;
+    }
+
+    scheduled.queueBroadcast({
+        channelId: message.channelId,
+        body: parsed.body,
+        fireAt: parsed.fireAt,
+        guildIds: targets.map((g) => g.id),
+    });
+
+    const jst = new Date(parsed.fireAt + 9 * 60 * 60 * 1000);
+    const hh = String(jst.getUTCHours()).padStart(2, '0');
+    const mm = String(jst.getUTCMinutes()).padStart(2, '0');
+    const names = targets.map((g) => g.name).join('、');
+    await message.reply({
+        content: `今日の ${hh}:${mm} に、${targets.length}サーバー（${names}）の所有者へDMを送るよう予約したよ。結果はこのチャンネルに報告するね。`,
+        ...noMention,
+    });
+    return true;
+}
+
+module.exports = { parseDmOwnerCommand, handleDmOwnerCommand, handleDmallAtCommand };
