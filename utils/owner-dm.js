@@ -68,7 +68,7 @@ async function handleDmOwnerCommand(message) {
 }
 
 /**
- * 「!dmall-at HH:MM 本文…」をBotの所有者が送ったときに、当日その時刻（JST）に
+ * 「!dmall-at HH:MM 本文…」をBotの所有者が送ったときに、指定日時（JST）に
  * 全導入サーバーの所有者へ一斉DMするよう予約する（コマンドを打ったサーバーは除く）。
  * 所有者以外・コマンド以外のメッセージには何もしない。
  * @returns {Promise<boolean>} 処理した場合 true
@@ -85,10 +85,10 @@ async function handleDmallAtCommand(message) {
     if (!parsed || !parsed.ok) {
         const reason = parsed?.reason;
         const text = reason === 'past'
-            ? 'その時刻はもう過ぎてるよ。今日これから来る時刻を指定してね。'
+            ? 'その日時はもう過ぎてるよ。これから来る日時を指定してね。'
             : reason === 'too-long'
                 ? `本文が長すぎるよ。DMは${MAX_DM_LENGTH}文字まで。`
-                : '使い方：`!dmall-at HH:MM` の次の行から送る本文';
+                : '使い方：`!dmall-at HH:MM` または `!dmall-at YYYY-MM-DD HH:MM` の次の行から送る本文';
         await message.reply({ content: text, ...noMention });
         return true;
     }
@@ -110,9 +110,16 @@ async function handleDmallAtCommand(message) {
     const jst = new Date(parsed.fireAt + 9 * 60 * 60 * 1000);
     const hh = String(jst.getUTCHours()).padStart(2, '0');
     const mm = String(jst.getUTCMinutes()).padStart(2, '0');
+    const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    const isToday = jst.getUTCFullYear() === nowJst.getUTCFullYear()
+        && jst.getUTCMonth() === nowJst.getUTCMonth()
+        && jst.getUTCDate() === nowJst.getUTCDate();
+    const when = isToday
+        ? `今日の ${hh}:${mm}`
+        : `${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日 ${hh}:${mm}`;
     const names = targets.map((g) => g.name).join('、');
     await message.reply({
-        content: `今日の ${hh}:${mm} に、${targets.length}サーバー（${names}）の所有者へDMを送るよう予約したよ。結果はこのチャンネルに報告するね。`,
+        content: `${when} に、${targets.length}サーバー（${names}）の所有者へDMを送るよう予約したよ。結果はこのチャンネルに報告するね。`,
         ...noMention,
     });
     return true;
