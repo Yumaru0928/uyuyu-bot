@@ -7,6 +7,7 @@
   const disabledReact = Array.isArray(guildConfig.disableAutoReact) ? guildConfig.disableAutoReact : [];
   const reactOnCount = channels.filter(c => !disabledReact.includes(c.id)).length;
   const deleteLogSet = channels.some(c => c.id === guildConfig.deleteLogChannel);
+  const levelUpSet = channels.some(c => c.id === guildConfig.levelUpChannel);
   const babanukiSet = channels.some(c => c.id === guildConfig.babanukiChannel);
   const mahjongSet = channels.some(c => c.id === guildConfig.mahjongChannel);
 
@@ -25,6 +26,7 @@
   // 左のタブ一覧（id は、右の各設定の section の id と揃える）。on は、タブ横の点の点灯（設定済みかどうか）
   const tabs = [
     { id: 'delete-log', label: '削除ログ', on: deleteLogSet },
+    { id: 'levelup', label: 'レベルアップ通知', on: levelUpSet },
     { id: 'auto-react', label: 'Auto-React', on: reactOnCount > 0 },
     { id: 'honeypot', label: 'ハニーポット', on: honeypotSet },
     { id: 'babanuki', label: 'ババ抜き', on: babanukiSet },
@@ -74,6 +76,26 @@
                             <% }) %>
                         </select>
                         <p class="field-help">Botがそのチャンネルに送信できる権限を持っている必要があります。</p>
+                    </div>
+                </section>
+
+                <section class="panel" data-panel="levelup" aria-labelledby="levelup-title">
+                    <div class="panel-head">
+                        <div>
+                            <h2 class="panel-title" id="levelup-title">レベルアップ通知</h2>
+                            <p class="panel-lead">/rank のレベルが上がったときに、お知らせを送るチャンネルです。発言とボイス滞在のどちらのレベルアップも、ここで設定したチャンネルにだけ届きます。</p>
+                        </div>
+                        <span class="status<%= levelUpSet ? '' : ' status--off' %>"><%= levelUpSet ? '有効' : '未設定' %></span>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="levelUpChannel">送信先チャンネル</label>
+                        <select class="select" id="levelUpChannel" name="levelUpChannel">
+                            <option value="">(未設定: レベルアップ通知を送らない)</option>
+                            <% channels.forEach(channel => { %>
+                            <option value="<%= channel.id %>"<%= guildConfig.levelUpChannel === channel.id ? ' selected' : '' %>>#<%= channel.name %></option>
+                            <% }) %>
+                        </select>
+                        <p class="field-help">Botがそのチャンネルに送信できる権限を持っている必要があります。サーバー内のチャンネルで /set-levelup-channel を実行しても設定できます。</p>
                     </div>
                 </section>
 

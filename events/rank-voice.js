@@ -1,5 +1,6 @@
 const { Events } = require('discord.js');
 const rankStats = require('../utils/rank-stats.js');
+const { notifyLevelUp } = require('../utils/levelup-notify.js');
 
 // /rank のボイス滞在時間カウント
 // ・入室でセッション開始、退出で滞在秒数を累計する（開始時刻は rank-stats.json に保存され、
@@ -24,7 +25,7 @@ module.exports = {
         const fromChannel = oldState.channel ?? null;
         const toChannel = newState.channel ?? null;
 
-        rankStats.applyVoiceTransition({
+        const result = rankStats.applyVoiceTransition({
             guildId: guild.id,
             userId,
             fromChannelId: oldState.channelId ?? null,
@@ -33,6 +34,11 @@ module.exports = {
             now: Date.now(),
             humans: humansIn(toChannel),
         });
+
+        // ボイス滞在でレベルが上がったら、設定されたレベルアップ通知チャンネルにだけお知らせする
+        if (result.xp && result.xp.leveledUp) {
+            notifyLevelUp(guild, userId, result.xp.level);
+        }
 
         // 在室中セッションの「最大同時人数」を最新化する（ボイス XP の1人放置対策）
         if (fromChannel && fromChannel.id !== (toChannel && toChannel.id)) {
