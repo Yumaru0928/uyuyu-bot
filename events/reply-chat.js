@@ -15,6 +15,7 @@ const { buildReplyMessages } = require('../utils/latex-render.js');
 const {
     QUESTION_HEADER,
     registerAiMessage,
+    getAiPrompt,
     isAiMessage,
     getPrevAiMessageId,
     getAiThreadStarter
@@ -74,14 +75,25 @@ async function buildChatHistory(repliedMessage) {
 
         let text = current.content || '';
         if (isBot) text = cleanBotText(text);
-        if (text.trim()) raw.unshift({ role: isBot ? 'model' : 'user', text });
+        else if (current.attachments?.size) {
+            // 添付だけの発言も履歴から消えないよう、ファイル名を注記として残す（スレッド側と同じ扱い）
+            text += `\n[添付ファイル: ${[...current.attachments.values()].map(a => a.name).join(', ')}]`;
+        }
+        if (text.trim()) raw.unshift({ role: isBot ? 'model' : 'user', text: text.trim() });
 
         // 回答の「続き」は返信ではないので、記録をたどって1つ前のメッセージへ。
         // それ以外は返信先（reference）へ。
         let nextId = isBot ? getPrevAiMessageId(current.id) : null;
         if (!nextId) {
             const ref = current.reference;
-            if (!ref || !ref.messageId || ref.type === MessageReferenceType.Forward) break;
+            if (!ref || !ref.messageId || ref.type === MessageReferenceType.Forward) {
+                // チェーンの起点が /chat の回答なら、記録しておいた元の質問文を履歴の先頭に置く。
+                // 質問はメッセージとして存在しないので、これが無いと履歴が Bot の回答だけになり、
+                // 先頭の model が捨てられて会話の文脈が丸ごと消えてしまう
+                const prompt = isBot ? getAiPrompt(current.id) : null;
+                if (prompt) raw.unshift({ role: 'user', text: prompt });
+                break;
+            }
             nextId = ref.messageId;
         }
         try {

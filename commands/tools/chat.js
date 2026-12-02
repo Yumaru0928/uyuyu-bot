@@ -215,7 +215,9 @@ module.exports = {
                 }
 
                 // AI の回答として記録する（スレッドの外だけ。スレッド内は履歴を全部読むので不要）
-                if (!thread) registerAiMessage(sent.id, i === 0 ? null : prevId);
+                // 最初の回答には元の質問文も記録する。質問はメッセージとして残らないので、
+                // これが無いと回答への返信から履歴をさかのぼれない
+                if (!thread) registerAiMessage(sent.id, i === 0 ? null : prevId, i === 0 ? userPrompt : null);
                 prevId = sent.id;
             }
         } catch (error) {
