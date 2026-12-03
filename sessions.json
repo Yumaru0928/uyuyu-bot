@@ -47,18 +47,18 @@
             0,
             0,
             2,
-            0,
+            1,
             0,
             0
           ],
           [
             0,
             0,
-            0,
+            2,
             1,
             1,
-            0,
-            0
+            1,
+            2
           ]
         ],
         "turn": 2,
@@ -77,20 +77,24 @@
         "ranked": false,
         "level": "normal",
         "events": [
-          "🟡 j.hunter_hayue: **4列**",
+          "🟡 j.hunter_hayue: **7列**",
           "🔴 うゆゆ: **5列**"
         ],
         "moves": [
           3,
           3,
+          4,
+          2,
+          5,
+          6,
           4
         ],
         "lastMove": {
           "x": 4,
-          "y": 5
+          "y": 4
         },
         "notifyMessageId": null,
-        "updatedAt": 1796267323119
+        "updatedAt": 1796267342446
       }
     }
   }
