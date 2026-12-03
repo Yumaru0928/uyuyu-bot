@@ -2,6 +2,53 @@
   "version": 1,
   "records": [
     {
+      "id": "d65b4ffc-8c6d-4fc6-983d-ff15a21e045d",
+      "code": "VM9R5Z",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1126688744364331029",
+          "name": "AinA",
+          "bot": false
+        },
+        {
+          "id": "986991576943325204",
+          "name": "j.hunter_hayue",
+          "bot": false
+        }
+      ],
+      "firstId": "1126688744364331029",
+      "winnerId": "1126688744364331029",
+      "reason": "resign",
+      "moves": [
+        2,
+        1,
+        2,
+        2,
+        1,
+        4,
+        4,
+        1,
+        0,
+        1,
+        1,
+        5,
+        6,
+        5,
+        0,
+        5,
+        5,
+        4,
+        0,
+        0,
+        6,
+        6,
+        0
+      ],
+      "level": null,
+      "createdAt": 1796268843647
+    },
+    {
       "id": "498ef329-7180-4523-8f69-e31cd38e994b",
       "code": "9E6SWX",
       "game": "connect4",
