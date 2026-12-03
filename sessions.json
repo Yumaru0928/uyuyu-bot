@@ -37,8 +37,8 @@
             0,
             0,
             0,
-            0,
-            0,
+            1,
+            2,
             0,
             0
           ],
@@ -77,8 +77,8 @@
         "ranked": false,
         "level": "normal",
         "events": [
-          "🟡 j.hunter_hayue: **7列**",
-          "🔴 うゆゆ: **5列**"
+          "🟡 j.hunter_hayue: **5列**",
+          "🔴 うゆゆ: **4列**"
         ],
         "moves": [
           3,
@@ -87,14 +87,16 @@
           2,
           5,
           6,
-          4
+          4,
+          4,
+          3
         ],
         "lastMove": {
-          "x": 4,
-          "y": 4
+          "x": 3,
+          "y": 3
         },
         "notifyMessageId": null,
-        "updatedAt": 1796267342446
+        "updatedAt": 1796267352899
       }
     }
   }
