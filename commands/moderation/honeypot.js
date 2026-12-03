@@ -22,7 +22,7 @@ const PUNISHMENT_LABELS = {
 const settingsvalues = [
     { name: 'チャンネル', value: 'ハニーポットとして設定するチャンネル(規定：コマンド実行チャンネル)' },
     { name: '処罰', value: '引っかかったユーザーの処遇(規定：キック)' },
-    { name: '自動削除', value: '引っかかったメッセージを自動で削除するかどうか(規定：有効)' },
+    { name: '自動削除', value: '引っかかったユーザーの直近のメッセージを他チャンネルでも削除するかどうか(規定：有効) ※ハニーポットへの投稿自体は常に即削除されます' },
     { name: 'ログチャンネル', value: '引っかかったユーザーの情報を送信するチャンネル(規定：未設定)' },
 ];
 
@@ -38,7 +38,25 @@ function createDefaults(channelId) {
 
 const formatChannel = (id) => (id ? `<#${id}>` : '未設定');
 
-function buildEmbed(settings, finished = false) {
+// ハニーポットチャンネルに「アプリコマンド使用禁止」の権限上書きを適用する。成功したら true
+async function applyHoneypotPermissions(guild, channelId) {
+    if (!channelId) return false;
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel?.isTextBased() || channel.isThread()) return false;
+    try {
+        await channel.permissionOverwrites.edit(
+            guild.roles.everyone.id,
+            { UseApplicationCommands: false },
+            { reason: 'ハニーポット設定: コマンド使用を禁止' }
+        );
+        return true;
+    } catch (error) {
+        console.error('ハニーポット権限適用エラー:', error);
+        return false;
+    }
+}
+
+function buildEmbed(settings, finished = false, permOk = null) {
     const current = [
         formatChannel(settings.honeypotChannel),
         PUNISHMENT_LABELS[settings.punishment],
@@ -46,7 +64,7 @@ function buildEmbed(settings, finished = false) {
         formatChannel(settings.logChannel),
     ];
 
-    return new EmbedBuilder()
+    const embed = new EmbedBuilder()
         .setTitle(finished ? '🍯 ハニーポットの設定が完了しました' : '🍯 ハニーポット設定')
         .setDescription(
             finished
@@ -60,6 +78,17 @@ function buildEmbed(settings, finished = false) {
             }))
         )
         .setColor(finished ? 0x57f287 : 0xf1c40f);
+
+    // 設定完了時は、チャンネル権限（コマンド禁止）の適用結果も表示する
+    if (finished && permOk !== null) {
+        embed.addFields({
+            name: 'チャンネル権限',
+            value: permOk
+                ? 'アプリコマンドの使用を禁止しました'
+                : '⚠️ コマンド禁止の適用に失敗しました。BOTに「チャンネルの管理」権限があるか確認してください。',
+        });
+    }
+    return embed;
 }
 
 function buildComponents(settings, disabled = false) {
@@ -139,6 +168,13 @@ async function createChannel(interaction, isLog) {
         parent,
         reason: `ハニーポット設定: ${interaction.user.tag} が作成`,
     };
+
+    // ハニーポットチャンネルは作成時点でアプリコマンドの使用を禁止する
+    if (!isLog) {
+        options.permissionOverwrites = [
+            { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.UseApplicationCommands] },
+        ];
+    }
 
     // ログチャンネルは一般メンバーから見えないようにする
     if (isLog) {
@@ -225,8 +261,10 @@ module.exports = {
         collector.on('collect', async i => {
             try {
                 if (i.customId === 'honeypot:done') {
+                    // 指定されたチャンネルにもコマンド禁止を適用する（新規作成時は作成時にも適用済み）
+                    const permOk = await applyHoneypotPermissions(interaction.guild, settings.honeypotChannel);
                     await i.update({
-                        embeds: [buildEmbed(settings, true)],
+                        embeds: [buildEmbed(settings, true, permOk)],
                         components: buildComponents(settings, true),
                     });
                     collector.stop('done');
@@ -238,6 +276,7 @@ module.exports = {
                     const isLog = i.customId === 'honeypot:create:log';
                     const created = await createChannel(interaction, isLog);
                     save(isLog ? { logChannel: created.id } : { honeypotChannel: created.id });
+                    if (!isLog) await applyHoneypotPermissions(interaction.guild, created.id);
                     await i.editReply({
                         embeds: [buildEmbed(settings)],
                         components: buildComponents(settings),
@@ -247,6 +286,8 @@ module.exports = {
 
                 if (i.customId === 'honeypot:channel') {
                     save({ honeypotChannel: i.values[0] });
+                    // チャンネルを指定した時点でコマンド禁止を適用する
+                    await applyHoneypotPermissions(interaction.guild, i.values[0]);
                 } else if (i.customId === 'honeypot:logchannel') {
                     save({ logChannel: i.values[0] ?? null });
                 } else if (i.customId.startsWith('honeypot:punishment:')) {

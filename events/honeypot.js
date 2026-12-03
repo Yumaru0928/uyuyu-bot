@@ -104,12 +104,21 @@ module.exports = {
     name: Events.MessageCreate,
 
     async execute(message) {
-        // BOT・DMは無視
-        if (message.author.bot || !message.inGuild()) return;
+        // DMは無視
+        if (!message.inGuild()) return;
 
         // 設定がない・ハニーポット以外のチャンネルは、毎回のことなのでログを出さずに無視する
         const settings = getSettings(message.client, message.guildId);
         if (!settings || message.channelId !== settings.honeypotChannel) return;
+
+        // BOT自身の投稿（初期設定時の注意書き埋め込みなど）は対象外
+        if (message.author.id === message.client.user.id) return;
+
+        // ハニーポットへの投稿は、誰のものでも即座に削除する（処罰の有無や自動削除設定とは無関係）
+        const deleted = await message.delete().then(() => true).catch(() => false);
+
+        // 他のBOTの投稿は削除のみで、処罰はしない
+        if (message.author.bot) return;
 
         const member = message.member
             ?? await message.guild.members.fetch(message.author.id).catch(() => null);
@@ -118,24 +127,18 @@ module.exports = {
             return;
         }
 
-        // 管理者・チャンネル管理権限を持つ人は対象外（設定ミスの事故防止）
+        // 管理者・チャンネル管理権限を持つ人は処罰対象外（設定ミスの事故防止。投稿の削除自体は行われる）
         if (
             EXEMPT_PRIVILEGED &&
             (member.permissions.has(PermissionFlagsBits.Administrator) ||
                 member.permissions.has(PermissionFlagsBits.ManageChannels))
         ) {
-            if (DEBUG) console.log('[honeypot] 管理者/チャンネル管理権限を持つため対象外');
+            if (DEBUG) console.log('[honeypot] 管理者/チャンネル管理権限を持つため処罰対象外');
             return;
         }
 
         const content = message.content || '（本文なし / 添付ファイルのみ）';
         const reason = '[ハニーポット] ハニーポットチャンネルへの投稿';
-
-        // メッセージの自動削除
-        let deleted = false;
-        if (settings.autoDelete) {
-            deleted = await message.delete().then(() => true).catch(() => false);
-        }
 
         // 処罰
         const result = await punish(member, settings, reason);
@@ -150,9 +153,9 @@ module.exports = {
         }
 
         const label = PURGE_LABELS[settings.punishment] ?? PURGE_LABELS.kick;
-        let deleteSummary = '無効';
+        let deleteSummary = `投稿: ${deleted ? '削除成功' : '削除失敗'}`;
         if (settings.autoDelete) {
-            deleteSummary = `投稿: ${deleted ? '削除成功' : '削除失敗'}\n直近${label}: ` +
+            deleteSummary += `\n直近${label}: ` +
                 (banHandledIt ? 'BANにより削除' : `${purged}件削除`);
         }
 
