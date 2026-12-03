@@ -620,27 +620,28 @@
     },
     "1355476726532145303": {
       "items": {
-        "uyuyu_sweating": 33,
-        "uyuyu_crashed": 21,
+        "uyuyu_sweating": 36,
+        "uyuyu_crashed": 27,
         "uyuyun": 5,
-        "uyuyu_uhe": 19,
-        "uyuyu_WT": 2,
-        "uyuyu_crying": 20,
+        "uyuyu_uhe": 25,
+        "uyuyu_WT": 4,
+        "uyuyu_crying": 27,
         "uyuyu_space": 2,
-        "uyuyu_dango": 2,
-        "uyuyu_tonakai": 3,
+        "uyuyu_dango": 3,
+        "uyuyu_tonakai": 4,
         "uyuyu_hotcake": 2,
         "myumyumyu": 1,
-        "uyuyu_blur": 2,
+        "uyuyu_blur": 3,
         "uyuyu_golden": 2,
         "uyuyu_rainbow_abstracted": 1,
-        "uyuyu_rainbow": 1,
-        "uyuyu_santa": 1,
+        "uyuyu_rainbow": 2,
+        "uyuyu_santa": 2,
         "uyuyu_makeup": 2,
-        "uyuyu_screw": 1
+        "uyuyu_screw": 1,
+        "uyuyu_gliched": 1
       },
-      "total": 120,
-      "updatedAt": 1796336030686
+      "total": 150,
+      "updatedAt": 1796336045071
     }
   },
   "wins": {
