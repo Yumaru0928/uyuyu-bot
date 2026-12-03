@@ -567,22 +567,23 @@
     },
     "986991576943325204": {
       "items": {
-        "uyuyu_crying": 14,
+        "uyuyu_crying": 15,
         "uyuyu_dango": 1,
         "uyuyu_screw": 1,
-        "uyuyu_uhe": 9,
-        "uyuyu_sweating": 7,
+        "uyuyu_uhe": 12,
+        "uyuyu_sweating": 10,
         "uyuyu_rainbow": 1,
         "uyuyu_null": 1,
-        "uyuyu_crashed": 1,
+        "uyuyu_crashed": 2,
         "uyuyu_blur": 1,
         "uyuyu_abstracted": 1,
-        "uyuyu_golden": 1,
+        "uyuyu_golden": 2,
         "uyuyun": 1,
-        "uyuyu_makeup": 1
+        "uyuyu_makeup": 1,
+        "uyuyu_santa": 1
       },
-      "total": 40,
-      "updatedAt": 1796268003073
+      "total": 50,
+      "updatedAt": 1796268040651
     }
   },
   "wins": {
