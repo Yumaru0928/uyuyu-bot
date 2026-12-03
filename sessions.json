@@ -58,10 +58,10 @@
             0,
             2,
             2,
-            0
+            1
           ]
         ],
-        "turn": 1,
+        "turn": 2,
         "players": {
           "1": {
             "id": "1126688744364331029",
@@ -78,7 +78,7 @@
         "ranked": true,
         "level": "normal",
         "events": [
-          "🟡 j.hunter_hayue: **6列**"
+          "🔴 AinA: **7列**"
         ],
         "moves": [
           2,
@@ -92,14 +92,15 @@
           0,
           1,
           1,
-          5
+          5,
+          6
         ],
         "lastMove": {
-          "x": 5,
+          "x": 6,
           "y": 5
         },
-        "notifyMessageId": "1577889620564250717",
-        "updatedAt": 1796268601543
+        "notifyMessageId": "1577889665657077783",
+        "updatedAt": 1796268612528
       }
     }
   }
