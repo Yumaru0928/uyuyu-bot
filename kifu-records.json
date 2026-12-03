@@ -2,6 +2,46 @@
   "version": 1,
   "records": [
     {
+      "id": "feac86f9-4c20-493b-8592-3bef9d0f79fd",
+      "code": "J846AF",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "235148962103951360",
+          "name": "Carl-bot",
+          "bot": true
+        },
+        {
+          "id": "1314570348355915846",
+          "name": "お前が妃玲奈🫵",
+          "bot": false
+        }
+      ],
+      "firstId": "235148962103951360",
+      "winnerId": "1314570348355915846",
+      "reason": "four",
+      "moves": [
+        3,
+        3,
+        4,
+        5,
+        2,
+        1,
+        4,
+        4,
+        2,
+        2,
+        3,
+        3,
+        4,
+        1,
+        0,
+        4
+      ],
+      "level": "normal",
+      "createdAt": 1796267493010
+    },
+    {
       "id": "fce905c4-dc0e-45b4-b997-6699b8f07aa2",
       "code": "BGZWH9",
       "game": "othello",
