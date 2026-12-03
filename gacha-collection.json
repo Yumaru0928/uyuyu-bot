@@ -604,6 +604,19 @@
       },
       "total": 3,
       "updatedAt": 1796293834333
+    },
+    "1435957593481941075": {
+      "items": {
+        "uyuyu_crashed": 4,
+        "uyuyu_santa": 1,
+        "uyuyu_sleeping": 1,
+        "uyuyu_sweating": 1,
+        "uyuyu_tonakai": 1,
+        "uyuyu_uhe": 1,
+        "uyuyu_rainbow_abstracted": 1
+      },
+      "total": 10,
+      "updatedAt": 1796311203160
     }
   },
   "wins": {
