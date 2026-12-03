@@ -8,11 +8,11 @@
         "board": [
           [
             0,
-            0,
+            1,
             2,
             2,
             1,
-            0,
+            2,
             0
           ],
           [
@@ -77,8 +77,8 @@
         "ranked": false,
         "level": "normal",
         "events": [
-          "🟡 j.hunter_hayue: **2列**",
-          "🔴 うゆゆ: **5列**"
+          "🟡 j.hunter_hayue: **6列**",
+          "🔴 うゆゆ: **2列**"
         ],
         "moves": [
           3,
@@ -109,14 +109,16 @@
           3,
           1,
           1,
-          4
+          4,
+          5,
+          1
         ],
         "lastMove": {
-          "x": 4,
+          "x": 1,
           "y": 0
         },
         "notifyMessageId": null,
-        "updatedAt": 1796267690761
+        "updatedAt": 1796267711943
       }
     }
   }
