@@ -71,7 +71,8 @@
           "2": {
             "id": "1126688744364331029",
             "displayName": "AinA",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           }
         },
         "ranked": false,
@@ -94,7 +95,7 @@
           "y": 4
         },
         "notifyMessageId": null,
-        "updatedAt": 1796268133201
+        "updatedAt": 1796268184173
       }
     }
   }
