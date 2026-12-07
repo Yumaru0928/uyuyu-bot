@@ -72,5 +72,17 @@
       "autoDelete": true,
       "logChannel": null
     }
+  },
+  "1453692859416055933": {
+    "notifications": [
+      {
+        "id": "0f71de71",
+        "platform": "youtube",
+        "targetId": "UCo47AkmpjkhP0lJRY0kaNoQ",
+        "targetName": "Yumaru  / ゆまる",
+        "channelId": "1576862668323815496",
+        "roleId": null
+      }
+    ]
   }
 }
