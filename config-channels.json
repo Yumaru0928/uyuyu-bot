@@ -8,7 +8,17 @@
       "logChannel": null,
       "honeypotChannel": "1570778442956542042"
     },
-    "babanukiChannel": "1508046472602587158"
+    "babanukiChannel": "1508046472602587158",
+    "notifications": [
+      {
+        "id": "0e868dcd",
+        "platform": "youtube",
+        "targetId": "UCo47AkmpjkhP0lJRY0kaNoQ",
+        "targetName": "Yumaru  / ゆまる",
+        "channelId": "1508046472602587158",
+        "roleId": null
+      }
+    ]
   },
   "1557756857332932608": {
     "memberLogChannel": "1557756858704466072",
