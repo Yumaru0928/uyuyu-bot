@@ -44,7 +44,17 @@
       "autoDelete": true,
       "logChannel": "1526168576388632648",
       "honeypotChannel": "1569198471414681691"
-    }
+    },
+    "notifications": [
+      {
+        "id": "181d6db8",
+        "platform": "youtube",
+        "targetId": "UCo47AkmpjkhP0lJRY0kaNoQ",
+        "targetName": "Yumaru  / ゆまる",
+        "channelId": "1545787717164728442",
+        "roleId": null
+      }
+    ]
   },
   "1344255562090811475": {
     "honeypot": {
