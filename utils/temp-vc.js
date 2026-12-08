@@ -2,8 +2,10 @@
 
 // tempVC（一時ボイスチャンネル）の設定・所有記録ストアと判定ロジック。
 //
-// ・サーバー設定: guilds[guildId] = { lobbyId, categoryId }（ロビーVCと作成先カテゴリ）
-// ・所有記録: channels[channelId] = { guildId, ownerId, createdAt }
+// ・1サーバーに複数のロビー（セットアップ）を持てる。
+//   setups: [{ setupId, lobbyId, categoryId, baseName }]
+//   baseName はそのロビーから作られる部屋の既定名（コマンドで設定する）
+// ・所有記録: channels[channelId] = { guildId, setupId, ownerId, createdAt }
 // ・保存は utils/json-store.js 経由（data ブランチの temp-vc.json に永続化される）
 // ・実際のチャンネル作成・移動・削除は events/temp-vc-voice.js が担当する
 
@@ -12,8 +14,16 @@ const { createJsonStore } = require('./json-store');
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** 1サーバーに登録できる既定名の上限 */
-const MAX_NAMES = 25;
+const sanitizeSetup = (s) => {
+  if (!isPlainObject(s)) return null;
+  if (typeof s.lobbyId !== 'string' || typeof s.categoryId !== 'string') return null;
+  return {
+    setupId: typeof s.setupId === 'string' ? s.setupId : s.lobbyId,
+    lobbyId: s.lobbyId,
+    categoryId: s.categoryId,
+    baseName: typeof s.baseName === 'string' && s.baseName ? s.baseName : 'VC',
+  };
+};
 
 const st = createJsonStore({
   file: 'temp-vc.json',
@@ -26,22 +36,16 @@ const st = createJsonStore({
     }
     const out = { version: 1, guilds: {}, channels: {} };
     for (const [guildId, g] of Object.entries(raw.guilds)) {
-      if (!isPlainObject(g)) continue;
-      if (typeof g.lobbyId !== 'string' || typeof g.categoryId !== 'string') continue;
-      out.guilds[guildId] = {
-        lobbyId: g.lobbyId,
-        categoryId: g.categoryId,
-        counter: typeof g.counter === 'number' ? g.counter : 0,
-        names: Array.isArray(g.names)
-          ? g.names.filter((n) => typeof n === 'string' && n.length > 0).slice(0, MAX_NAMES)
-          : [],
-      };
+      if (!isPlainObject(g) || !Array.isArray(g.setups)) continue;
+      const setups = g.setups.map(sanitizeSetup).filter(Boolean);
+      if (setups.length) out.guilds[guildId] = { setups };
     }
     for (const [channelId, c] of Object.entries(raw.channels)) {
       if (!isPlainObject(c)) continue;
       if (typeof c.guildId !== 'string' || typeof c.ownerId !== 'string') continue;
       out.channels[channelId] = {
         guildId: c.guildId,
+        setupId: typeof c.setupId === 'string' ? c.setupId : '',
         ownerId: c.ownerId,
         createdAt: typeof c.createdAt === 'number' ? c.createdAt : 0,
       };
@@ -51,30 +55,36 @@ const st = createJsonStore({
   count: (d) => Object.keys(d.channels).length,
 });
 
-// ===== サーバー設定 =====
+// ===== セットアップ（ロビー）管理 =====
 
-function getGuildConfig(guildId) {
-  const g = st.data.guilds[guildId];
-  return g ? { ...g } : null;
+function listSetups(guildId) {
+  return (st.data.guilds[guildId]?.setups ?? []).map((s) => ({ ...s }));
 }
 
-function setGuildConfig(guildId, { lobbyId, categoryId }) {
-  const prev = st.data.guilds[guildId];
-  st.data.guilds[guildId] = {
-    lobbyId,
-    categoryId,
-    counter: prev?.counter ?? 0,
-    names: prev?.names ?? [],
-  };
+/** ロビーのチャンネルIDからセットアップを引く */
+function findSetupByLobby(guildId, lobbyId) {
+  const s = (st.data.guilds[guildId]?.setups ?? []).find((x) => x.lobbyId === lobbyId);
+  return s ? { ...s } : null;
+}
+
+function addSetup(guildId, { lobbyId, categoryId, baseName }) {
+  if (!st.data.guilds[guildId]) st.data.guilds[guildId] = { setups: [] };
+  const setup = { setupId: lobbyId, lobbyId, categoryId, baseName };
+  st.data.guilds[guildId].setups.push(setup);
   st.markDirty();
+  return { ...setup };
 }
 
-function removeGuildConfig(guildId) {
-  if (!st.data.guilds[guildId]) return false;
-  delete st.data.guilds[guildId];
-  // そのサーバーの所有記録も一緒に消す（チャンネル自体は残るが、以後は管理対象外）
+/** セットアップを解除する。そのロビーの所有記録も一緒に消す（チャンネル自体は残る） */
+function removeSetup(guildId, setupId) {
+  const g = st.data.guilds[guildId];
+  if (!g) return false;
+  const idx = g.setups.findIndex((s) => s.setupId === setupId);
+  if (idx < 0) return false;
+  g.setups.splice(idx, 1);
+  if (!g.setups.length) delete st.data.guilds[guildId];
   for (const [channelId, c] of Object.entries(st.data.channels)) {
-    if (c.guildId === guildId) delete st.data.channels[channelId];
+    if (c.guildId === guildId && c.setupId === setupId) delete st.data.channels[channelId];
   }
   st.markDirty();
   return true;
@@ -87,8 +97,8 @@ function getTempChannel(channelId) {
   return c ? { channelId, ...c } : null;
 }
 
-function recordTempChannel(channelId, { guildId, ownerId }) {
-  st.data.channels[channelId] = { guildId, ownerId, createdAt: Date.now() };
+function recordTempChannel(channelId, { guildId, setupId, ownerId }) {
+  st.data.channels[channelId] = { guildId, setupId, ownerId, createdAt: Date.now() };
   st.markDirty();
 }
 
@@ -107,72 +117,43 @@ function forgetTempChannel(channelId) {
   return true;
 }
 
-/** そのサーバーで userId が所有している一時VC（あれば channelId、無ければ null） */
-function findOwnedChannel(guildId, userId) {
+/** そのロビーで userId が所有している一時VC（あれば channelId、無ければ null） */
+function findOwnedChannel(guildId, setupId, userId) {
   for (const [channelId, c] of Object.entries(st.data.channels)) {
-    if (c.guildId === guildId && c.ownerId === userId) return channelId;
+    if (c.guildId === guildId && c.setupId === setupId && c.ownerId === userId) return channelId;
   }
   return null;
 }
 
-function listTempChannels(guildId = null) {
+function listTempChannels(guildId = null, setupId = null) {
   return Object.entries(st.data.channels)
-    .filter(([, c]) => guildId === null || c.guildId === guildId)
+    .filter(([, c]) => (guildId === null || c.guildId === guildId) && (setupId === null || c.setupId === setupId))
     .map(([channelId, c]) => ({ channelId, ...c }));
 }
 
 // ===== 判定（純粋関数） =====
 
-// ===== 既定名リスト =====
-
-/** 登録されている既定名の一覧（コピー） */
-function getNames(guildId) {
-  return [...(st.data.guilds[guildId]?.names ?? [])];
-}
-
-/** 既定名を追加する。成功で true、重複・上限・未設定なら false */
-function addName(guildId, name) {
-  const g = st.data.guilds[guildId];
-  const trimmed = String(name ?? '').trim();
-  if (!g || !trimmed) return false;
-  if (g.names.includes(trimmed) || g.names.length >= MAX_NAMES) return false;
-  g.names.push(trimmed);
-  st.markDirty();
-  return true;
-}
-
-/** 既定名を削除する。消せたら true */
-function removeName(guildId, name) {
-  const g = st.data.guilds[guildId];
-  if (!g) return false;
-  const idx = g.names.indexOf(String(name ?? '').trim());
-  if (idx < 0) return false;
-  g.names.splice(idx, 1);
-  st.markDirty();
-  return true;
-}
-
 /**
- * 次に作る一時VCの名前を決める。
- * 既定名が登録されていれば順番に（ローテーション）使い、無ければ連番「VC#1」…。
- * カウンタは永続化されるため、再起動をまたいでも続きから使われる。
- * 名前はオーナーが /vc rename で自由に変更できる。
+ * 部屋の名前を決める。そのロビーの既定名をそのまま使い、
+ * 同じ名前の部屋が稼働中なら「名前#2」「名前#3」…と連番を付ける。
  */
-function nextChannelName(guildId) {
-  const g = st.data.guilds[guildId];
-  if (!g) return 'VC#1';
-  g.counter = (typeof g.counter === 'number' ? g.counter : 0) + 1;
-  st.markDirty();
-  if (g.names.length > 0) return g.names[(g.counter - 1) % g.names.length];
-  return `VC#${g.counter}`;
+function roomNameFor(baseName, activeNames) {
+  const base = String(baseName ?? 'VC').trim() || 'VC';
+  const used = new Set(activeNames ?? []);
+  if (!used.has(base)) return base;
+  for (let i = 2; i < 1000; i++) {
+    const candidate = `${base}#${i}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return `${base}#${Date.now()}`;
 }
 
 /**
  * ロビーに参加したときの動きを決める。
- * 既に自分の部屋を持っていれば作り直さず、そこへ移動する。
+ * そのロビーで既に自分の部屋を持っていれば作り直さず、そこへ移動する。
  */
-function decideJoinAction({ joinedChannelId, config, ownedChannelId }) {
-  if (!config || joinedChannelId !== config.lobbyId) return 'none';
+function decideJoinAction({ joinedChannelId, setup, ownedChannelId }) {
+  if (!setup || joinedChannelId !== setup.lobbyId) return 'none';
   return ownedChannelId ? 'move-existing' : 'create';
 }
 
@@ -188,20 +169,17 @@ function isOwner(record, userId) {
 }
 
 module.exports = {
-  getGuildConfig,
-  setGuildConfig,
-  removeGuildConfig,
+  listSetups,
+  findSetupByLobby,
+  addSetup,
+  removeSetup,
   getTempChannel,
   recordTempChannel,
   setOwner,
   forgetTempChannel,
   findOwnedChannel,
   listTempChannels,
-  getNames,
-  addName,
-  removeName,
-  nextChannelName,
-  MAX_NAMES,
+  roomNameFor,
   decideJoinAction,
   decideLeaveAction,
   isOwner,

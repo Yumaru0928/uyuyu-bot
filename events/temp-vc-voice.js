@@ -11,11 +11,16 @@ const tempVc = require('../utils/temp-vc.js');
 // 作成処理中の二重作成を防ぐ（メンバー単位）
 const creating = new Set();
 
-async function createRoom(guild, member, config) {
+async function createRoom(guild, member, setup) {
+  // 同じロビーで稼働中の部屋名と被らないようにする（オーナーが改名した部屋は名前が空く）
+  const activeNames = tempVc
+    .listTempChannels(guild.id, setup.setupId)
+    .map((r) => guild.channels.cache.get(r.channelId)?.name)
+    .filter(Boolean);
   const channel = await guild.channels.create({
-    name: tempVc.nextChannelName(guild.id),
+    name: tempVc.roomNameFor(setup.baseName, activeNames),
     type: ChannelType.GuildVoice,
-    parent: config.categoryId,
+    parent: setup.categoryId,
     reason: 'tempVC: ロビー参加による自動作成',
   });
   // カテゴリの権限に同期してから、オーナーに管理権限を足す
@@ -28,15 +33,15 @@ async function createRoom(guild, member, config) {
       MoveMembers: true,
     }, { reason: 'tempVC: オーナー権限' });
   } catch { /* 付けられなくても部屋自体は使える */ }
-  tempVc.recordTempChannel(channel.id, { guildId: guild.id, ownerId: member.id });
+  tempVc.recordTempChannel(channel.id, { guildId: guild.id, setupId: setup.setupId, ownerId: member.id });
   return channel;
 }
 
-async function handleJoin(newState, config) {
+async function handleJoin(newState, setup) {
   const member = newState.member;
   if (!member) return;
-  const ownedChannelId = tempVc.findOwnedChannel(newState.guild.id, member.id);
-  const action = tempVc.decideJoinAction({ joinedChannelId: newState.channelId, config, ownedChannelId });
+  const ownedChannelId = tempVc.findOwnedChannel(newState.guild.id, setup.setupId, member.id);
+  const action = tempVc.decideJoinAction({ joinedChannelId: newState.channelId, setup, ownedChannelId });
   if (action === 'none') return;
 
   if (action === 'move-existing') {
@@ -53,9 +58,9 @@ async function handleJoin(newState, config) {
   if (creating.has(key)) return;
   creating.add(key);
   try {
-    const room = await createRoom(newState.guild, member, config);
+    const room = await createRoom(newState.guild, member, setup);
     // 作成中に本人がロビーから離れていたら、作った部屋は空なので掃除される側に任せる
-    if (member.voice?.channelId === config.lobbyId) {
+    if (member.voice?.channelId === setup.lobbyId) {
       await member.voice.setChannel(room).catch(() => {});
     }
   } catch (error) {
@@ -114,11 +119,11 @@ module.exports = {
     if (oldState.channelId && oldState.channelId !== newState.channelId) {
       await handleLeave(oldState).catch((error) => console.error('[tempvc] 退出処理で失敗しました:', error.message));
     }
-    // ロビーへの参加
+    // ロビーへの参加（ロビーはサーバー内に複数ありうる）
     if (newState.channelId) {
-      const config = tempVc.getGuildConfig(guild.id);
-      if (config && newState.channelId === config.lobbyId) {
-        await handleJoin(newState, config);
+      const setup = tempVc.findSetupByLobby(guild.id, newState.channelId);
+      if (setup) {
+        await handleJoin(newState, setup);
       }
     }
   },
