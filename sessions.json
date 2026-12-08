@@ -7,7 +7,8 @@
         "guildId": "1176789146501664788",
         "moves": [
           "2g2f",
-          "3c3d"
+          "3c3d",
+          "2f2e"
         ],
         "players": {
           "0": {
@@ -23,8 +24,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579847624935215147",
-        "updatedAt": 1796735426624
+        "notifyMessageId": "1579847738994983063",
+        "updatedAt": 1796735453359
       }
     }
   }
