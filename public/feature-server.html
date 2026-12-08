@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>スティッキー・ロールパネル・tempVC | うゆゆBot</title>
+  <meta name="description" content="/sticky(スティッキーメッセージ)、/role-panel(ロールパネル)、/tempvc(一時ボイスチャンネル)の使い方。サーバーの運営に役立つ3つの機能を説明します。">
+  <link rel="canonical" href="https://uyuyu-bot.onrender.com/feature-server.html">
+  <meta property="og:title" content="スティッキー・ロールパネル・tempVC | うゆゆBot" />
+  <meta property="og:description" content="/sticky(スティッキーメッセージ)、/role-panel(ロールパネル)、/tempvc(一時ボイスチャンネル)の使い方。サーバーの運営に役立つ3つの機能を説明します。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://uyuyu-bot.onrender.com/feature-server.html" />
+  <meta property="og:image" content="https://uyuyu-bot.onrender.com/uyuyu.png" />
+  <meta name="theme-color" content="#0E7A5C" />
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+  <link rel="icon" href="uyuyu.png">
+</head>
+
+<body>
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="index.html">
+        <img src="uyuyu.png" alt="" class="brand-logo">
+        うゆゆBot
+      </a>
+      <nav class="nav" aria-label="メインメニュー">
+        <a href="index.html">機能</a>
+        <a href="features.html" aria-current="page">機能詳細</a>
+        <a href="emojis.html">絵文字一覧</a>
+        <a href="invite.html" class="join">招待</a>
+        <a href="/dashboard" class="admin">管理画面へ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="doc">
+      <a class="crumb" href="features.html">&larr; 機能詳細の一覧へ</a>
+      <h1 class="page-title">スティッキー・ロールパネル・tempVC</h1>
+      <p class="meta">サーバーの運営に役立つ、3つの機能</p>
+
+      <p>チャンネルの案内を流れないようにしたり、ロールの付け外しをメンバーに任せたり、ボイスチャンネルを自動で用意したり。サーバーの日常的な運営を助ける機能です。</p>
+      <ul class="related"><li><a href="#sticky">スティッキーメッセージ</a></li><li><a href="#role-panel">ロールパネル</a></li><li><a href="#tempvc">tempVC</a></li></ul>
+
+      <h2 id="sticky">スティッキーメッセージ(/sticky)</h2>
+      <p>指定したメッセージを、チャンネルの一番下に常に表示し続けます。新しい発言があるたびに、Botが自動で投稿し直します。</p>
+<pre class="usage"><code>/sticky set text:このチャンネルでは最初にルールを確認してください
+/sticky remove
+/sticky show</code></pre>
+      <ul>
+        <li>設定には「メッセージの管理」権限が必要です。既存のメッセージを右クリック（アプリ）→「スティッキーにする」でも設定できます。</li>
+        <li>一番下が既にスティッキーのときは何もしません。短時間に発言が続いたときは、まとめて投稿し直します。</li>
+        <li>対応するのはテキストチャンネルとアナウンスチャンネルです（スレッド内では動きません）。</li>
+        <li>設定はサーバーごとに保存され、Botが再起動しても残ります。</li>
+      </ul>
+
+      <h2 id="role-panel">ロールパネル(/role-panel)</h2>
+      <p>ボタンやドロップダウンを押すだけで、メンバーが自分でロールを付け外しできるパネルを作ります。</p>
+<pre class="usage"><code>/role-panel create name:通知ロール style:ボタン式
+/role-panel add panel:通知ロール role:@お知らせ
+/role-panel send panel:通知ロール</code></pre>
+      <ul>
+        <li>管理には「ロールの管理」権限が必要です。形式はボタン式とドロップダウン式から選べ、1パネルに最大25ロールまで登録できます。</li>
+        <li>押すたびに、持っていないロールは付き、持っているロールは外れます。結果は押した本人にだけ表示されます。</li>
+        <li>@everyone や、Botより上位のロールは登録できません（付け外しできるのは、Botが操作できるロールだけです）。</li>
+        <li>パネルはBotが再起動してもそのまま使えます。内容を変えたら <code>/role-panel send</code> で投稿し直せます。</li>
+      </ul>
+
+      <h2 id="tempvc">tempVC(/tempvc・/vc)</h2>
+      <p>ロビー用のボイスチャンネルに参加すると、自分専用のボイスチャンネルが自動で作られます。全員が退出すると、部屋は自動で削除されます。</p>
+<pre class="usage"><code>/tempvc setup name:ゲーム部屋
+/vc rename name:まったり部屋
+/vc limit count:4</code></pre>
+      <ul>
+        <li>セットアップには「チャンネルの管理」権限が必要です。ロビーは1サーバーに複数作れて、ロビーごとに部屋の既定名を設定できます（同じ名前の部屋が複数ある場合は #2 のように連番が付きます）。</li>
+        <li>部屋のオーナーは <code>/vc</code> コマンドで、名前変更・人数制限・ロック・メンバーの切断・オーナー譲渡ができます。部屋自体の管理権限も付くので、Discordの画面から直接編集もできます。</li>
+        <li>オーナーがいなくなった部屋は、残っているメンバーが <code>/vc claim</code> で引き継げます。</li>
+        <li>Botが再起動したときは、空になっている部屋と古い記録を自動で掃除します。</li>
+      </ul>
+
+<h2>あわせて読みたい</h2><ul class="related"><li><a href="feature-honeypot.html">ハニーポット</a></li><li><a href="feature-dashboard.html">ダッシュボード</a></li><li><a href="features.html">機能詳細の一覧</a></li></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <nav aria-label="フッターメニュー">
+        <a href="index.html">機能</a>
+        <a href="features.html">機能詳細</a>
+        <a href="emojis.html">絵文字一覧</a>
+        <a href="terms.html">利用規約</a>
+        <a href="privacy.html">プライバシー</a>
+        <a href="credits.html">クレジット</a>
+        <a href="https://github.com/Yumaru0928/uyuyu-bot">GitHub</a>
+      </nav>
+      <p>うゆゆBotは個人が運営するDiscord Botです。Discord Inc.とは関係のない非公式のBotです。</p>
+      <p>&copy; 2026 ゆまる All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+
+</html>
