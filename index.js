@@ -14,6 +14,7 @@ const aiMessages = require('./utils/ai-messages.js');
 const ratings = require('./utils/rating.js');     // 対戦ゲームのレート
 const sessions = require('./utils/sessions.js');  // 進行中の対局（再起動しても続きから遊べるようにする）
 const stickyMessages = require('./utils/sticky.js'); // スティッキーメッセージの設定
+const rolePanels = require('./utils/role-panel.js'); // ロールパネル（ボタン／ドロップダウン式）の設定と付け外し処理
 const pendingChallenges = require('./utils/pending-challenges.js'); // 対戦申し込み（再起動をまたいでも応答できるよう保存する）
 const challenge = require('./utils/challenge.js'); // 対戦申し込みのボタン処理と期限切れの掃除
 const babanukiRecords = require('./utils/babanuki-records.js'); // Web版ババ抜きの勝敗記録（レートなし）
@@ -572,7 +573,7 @@ if (githubSettings()) {
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, pendingChallenges.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store, stickyMessages.store];
+const gameStores = [ratings.store, sessions.store, pendingChallenges.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store, stickyMessages.store, rolePanels.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
@@ -637,6 +638,23 @@ for (const folder of commandFolders) {
 // ===================================================
 
 client.on(Events.InteractionCreate, async interaction => {
+    // ロールパネルのボタン／セレクト（付け外し）もコマンドではなくこちらで受ける。
+    // パネルは保存されているため、再起動をまたいでも処理できる
+    if ((interaction.isButton() || interaction.isStringSelectMenu()) && rolePanels.isRolePanelInteraction(interaction.customId)) {
+        activity.record('rolepanel:interact');
+        try {
+            await rolePanels.handleRolePanelInteraction(interaction);
+        } catch (error) {
+            console.error('[role-panel] 付け外しの処理に失敗しました:', error);
+            try {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: '処理中にエラーが発生しました。もう一度お試しください。', flags: MessageFlags.Ephemeral });
+                }
+            } catch { /* 応答できなくても落とさない */ }
+        }
+        return;
+    }
+
     // 対戦申し込みのボタン（受ける/辞退）は、コマンドではなくこちらで受ける。
     // 申し込みは保存されているため、時間切れ・再起動をまたいでも処理できる
     if (interaction.isButton() && challenge.isChallengeButton(interaction.customId)) {
