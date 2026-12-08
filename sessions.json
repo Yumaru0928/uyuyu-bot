@@ -14,7 +14,8 @@
           "2c2d",
           "2h2d",
           "3d3e",
-          "7g7f"
+          "7g7f",
+          "2b8h+"
         ],
         "players": {
           "0": {
@@ -30,8 +31,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579848729249320990",
-        "updatedAt": 1796735689894
+        "notifyMessageId": "1579848936519106721",
+        "updatedAt": 1796735738771
       }
     }
   }
