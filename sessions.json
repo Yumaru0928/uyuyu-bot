@@ -46,7 +46,8 @@
           "4c4d",
           "4h4d",
           "3c4d",
-          "6f4d"
+          "6f4d",
+          "2b4b"
         ],
         "players": {
           "0": {
@@ -64,8 +65,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579854238681665589",
-        "updatedAt": 1796737003071
+        "notifyMessageId": "1579854378779545673",
+        "updatedAt": 1796737036334
       }
     }
   }
