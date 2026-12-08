@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "panels": {
+    "3efdc998": {
+      "guildId": "1557756857332932608",
+      "name": "テストパネル",
+      "title": "テストパネル",
+      "description": null,
+      "style": "button",
+      "channelId": null,
+      "messageId": null,
+      "items": [],
+      "createdBy": "1575397605016600720",
+      "updatedAt": 1796715114426
+    }
+  }
+}
