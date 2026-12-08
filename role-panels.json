@@ -1,23 +1,4 @@
 {
   "version": 1,
-  "panels": {
-    "3efdc998": {
-      "guildId": "1557756857332932608",
-      "name": "テストパネル",
-      "title": "テストパネル",
-      "description": null,
-      "style": "button",
-      "channelId": "1576624692301664357",
-      "messageId": "1579762648952868865",
-      "items": [
-        {
-          "roleId": "1579761417266135171",
-          "label": null,
-          "emoji": null
-        }
-      ],
-      "createdBy": "1575397605016600720",
-      "updatedAt": 1796715166198
-    }
-  }
+  "panels": {}
 }
