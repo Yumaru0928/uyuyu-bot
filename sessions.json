@@ -67,7 +67,8 @@
           "5f4e",
           "1i4i",
           "4e6c",
-          "G*6i"
+          "G*6i",
+          "6h7g"
         ],
         "players": {
           "0": {
@@ -85,8 +86,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579859007269634069",
-        "updatedAt": 1796738139894
+        "notifyMessageId": "1579859168012275736",
+        "updatedAt": 1796738178223
       }
     }
   }
