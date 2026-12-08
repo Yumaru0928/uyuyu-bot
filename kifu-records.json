@@ -2,6 +2,34 @@
   "version": 1,
   "records": [
     {
+      "id": "f739b559-ddec-4e0e-9af6-ba6c40c97285",
+      "code": "9C9KR6",
+      "game": "othello",
+      "players": [
+        {
+          "id": "960004867542380555",
+          "name": "ゆまる",
+          "bot": false
+        },
+        {
+          "id": "1575397605016600720",
+          "name": "ハレ(Muse)",
+          "bot": false
+        }
+      ],
+      "firstId": "960004867542380555",
+      "winnerId": "960004867542380555",
+      "reason": "timeout",
+      "moves": [
+        {
+          "x": 5,
+          "y": 4
+        }
+      ],
+      "level": null,
+      "createdAt": 1796706742826
+    },
+    {
       "id": "d65b4ffc-8c6d-4fc6-983d-ff15a21e045d",
       "code": "VM9R5Z",
       "game": "connect4",
