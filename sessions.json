@@ -18,7 +18,8 @@
           "2b8h+",
           "7i8h",
           "B*1b",
-          "6i5h"
+          "6i5h",
+          "P*2c"
         ],
         "players": {
           "0": {
@@ -34,8 +35,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579849650179940534",
-        "updatedAt": 1796735908935
+        "notifyMessageId": "1579849752751767705",
+        "updatedAt": 1796735933384
       }
     }
   }
