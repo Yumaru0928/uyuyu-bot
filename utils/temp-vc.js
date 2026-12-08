@@ -12,6 +12,9 @@ const { createJsonStore } = require('./json-store');
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/** 1サーバーに登録できる既定名の上限 */
+const MAX_NAMES = 25;
+
 const st = createJsonStore({
   file: 'temp-vc.json',
   label: 'temp-vc',
@@ -29,6 +32,9 @@ const st = createJsonStore({
         lobbyId: g.lobbyId,
         categoryId: g.categoryId,
         counter: typeof g.counter === 'number' ? g.counter : 0,
+        names: Array.isArray(g.names)
+          ? g.names.filter((n) => typeof n === 'string' && n.length > 0).slice(0, MAX_NAMES)
+          : [],
       };
     }
     for (const [channelId, c] of Object.entries(raw.channels)) {
@@ -53,8 +59,13 @@ function getGuildConfig(guildId) {
 }
 
 function setGuildConfig(guildId, { lobbyId, categoryId }) {
-  const counter = st.data.guilds[guildId]?.counter ?? 0;
-  st.data.guilds[guildId] = { lobbyId, categoryId, counter };
+  const prev = st.data.guilds[guildId];
+  st.data.guilds[guildId] = {
+    lobbyId,
+    categoryId,
+    counter: prev?.counter ?? 0,
+    names: prev?.names ?? [],
+  };
   st.markDirty();
 }
 
@@ -112,9 +123,39 @@ function listTempChannels(guildId = null) {
 
 // ===== 判定（純粋関数） =====
 
+// ===== 既定名リスト =====
+
+/** 登録されている既定名の一覧（コピー） */
+function getNames(guildId) {
+  return [...(st.data.guilds[guildId]?.names ?? [])];
+}
+
+/** 既定名を追加する。成功で true、重複・上限・未設定なら false */
+function addName(guildId, name) {
+  const g = st.data.guilds[guildId];
+  const trimmed = String(name ?? '').trim();
+  if (!g || !trimmed) return false;
+  if (g.names.includes(trimmed) || g.names.length >= MAX_NAMES) return false;
+  g.names.push(trimmed);
+  st.markDirty();
+  return true;
+}
+
+/** 既定名を削除する。消せたら true */
+function removeName(guildId, name) {
+  const g = st.data.guilds[guildId];
+  if (!g) return false;
+  const idx = g.names.indexOf(String(name ?? '').trim());
+  if (idx < 0) return false;
+  g.names.splice(idx, 1);
+  st.markDirty();
+  return true;
+}
+
 /**
- * 一時VCの既定名。サーバーごとの連番で「VC#1」「VC#2」…を返す。
- * 番号は永続化されるため、再起動をまたいでも重複しない。
+ * 次に作る一時VCの名前を決める。
+ * 既定名が登録されていれば順番に（ローテーション）使い、無ければ連番「VC#1」…。
+ * カウンタは永続化されるため、再起動をまたいでも続きから使われる。
  * 名前はオーナーが /vc rename で自由に変更できる。
  */
 function nextChannelName(guildId) {
@@ -122,6 +163,7 @@ function nextChannelName(guildId) {
   if (!g) return 'VC#1';
   g.counter = (typeof g.counter === 'number' ? g.counter : 0) + 1;
   st.markDirty();
+  if (g.names.length > 0) return g.names[(g.counter - 1) % g.names.length];
   return `VC#${g.counter}`;
 }
 
@@ -155,7 +197,11 @@ module.exports = {
   forgetTempChannel,
   findOwnedChannel,
   listTempChannels,
+  getNames,
+  addName,
+  removeName,
   nextChannelName,
+  MAX_NAMES,
   decideJoinAction,
   decideLeaveAction,
   isOwner,

@@ -26,7 +26,7 @@ async function main() {
   await ok('サーバー設定の保存・取得・解除', () => {
     assert.strictEqual(tv.getGuildConfig('g1'), null);
     tv.setGuildConfig('g1', { lobbyId: 'lobby1', categoryId: 'cat1' });
-    assert.deepStrictEqual(tv.getGuildConfig('g1'), { lobbyId: 'lobby1', categoryId: 'cat1', counter: 0 });
+    assert.deepStrictEqual(tv.getGuildConfig('g1'), { lobbyId: 'lobby1', categoryId: 'cat1', counter: 0, names: [] });
     assert.strictEqual(tv.removeGuildConfig('g1'), true);
     assert.strictEqual(tv.getGuildConfig('g1'), null);
     assert.strictEqual(tv.removeGuildConfig('g1'), false);
@@ -86,6 +86,22 @@ async function main() {
     assert.strictEqual(tv.decideLeaveAction({ leftChannelId: 'ch1', memberCountAfter: 0 }), 'delete');
     assert.strictEqual(tv.decideLeaveAction({ leftChannelId: 'ch1', memberCountAfter: 2 }), 'keep');
     assert.strictEqual(tv.decideLeaveAction({ leftChannelId: null, memberCountAfter: 0 }), 'keep');
+  });
+
+  await ok('既定名リストの追加・削除とローテーション', () => {
+    tv.setGuildConfig('g-names', { lobbyId: 'l', categoryId: 'c' });
+    assert.strictEqual(tv.addName('g-names', '雑談'), true);
+    assert.strictEqual(tv.addName('g-names', 'ゲーム'), true);
+    assert.strictEqual(tv.addName('g-names', '雑談'), false); // 重複は不可
+    assert.deepStrictEqual(tv.getNames('g-names'), ['雑談', 'ゲーム']);
+    assert.strictEqual(tv.nextChannelName('g-names'), '雑談');
+    assert.strictEqual(tv.nextChannelName('g-names'), 'ゲーム');
+    assert.strictEqual(tv.nextChannelName('g-names'), '雑談'); // 一巡したら戻る
+    assert.strictEqual(tv.removeName('g-names', 'ゲーム'), true);
+    assert.strictEqual(tv.removeName('g-names', 'ゲーム'), false);
+    assert.strictEqual(tv.nextChannelName('g-names'), '雑談');
+    tv.removeGuildConfig('g-names');
+    assert.strictEqual(tv.addName('no-config', 'x'), false); // 未セットアップでは追加できない
   });
 
   await ok('既定名（サーバーごとの連番）とオーナー判定', () => {

@@ -26,7 +26,25 @@ module.exports = {
     .setContexts(InteractionContextType.Guild)
     .addSubcommand((sub) => sub.setName('setup').setDescription('ロビーVCとカテゴリを作成して tempVC を有効にします'))
     .addSubcommand((sub) => sub.setName('teardown').setDescription('tempVC を無効にします（ロビーは削除、人がいる部屋は残ります）'))
-    .addSubcommand((sub) => sub.setName('status').setDescription('tempVC の設定状態を表示します')),
+    .addSubcommand((sub) => sub.setName('status').setDescription('tempVC の設定状態を表示します'))
+    .addSubcommandGroup((group) =>
+      group
+        .setName('name')
+        .setDescription('部屋の既定名を管理します（複数登録でき、順番に使われます）')
+        .addSubcommand((sub) =>
+          sub
+            .setName('add')
+            .setDescription('既定名を追加します')
+            .addStringOption((opt) => opt.setName('name').setDescription('追加する名前').setRequired(true).setMaxLength(100)),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('remove')
+            .setDescription('既定名を削除します')
+            .addStringOption((opt) => opt.setName('name').setDescription('削除する名前').setRequired(true).setMaxLength(100)),
+        )
+        .addSubcommand((sub) => sub.setName('list').setDescription('登録されている既定名を表示します')),
+    ),
 
   // Bot 再起動時に、空の一時VCと古い記録を掃除する（index.js の復元フック）
   async restoreSessions(client) {
@@ -35,8 +53,52 @@ module.exports = {
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
+    const group = interaction.options.getSubcommandGroup(false);
     const ephemeral = { flags: MessageFlags.Ephemeral };
     const guild = interaction.guild;
+
+    if (group === 'name') {
+      if (!tempVc.getGuildConfig(guild.id)) {
+        await interaction.reply({ content: 'tempVC はまだセットアップされていません。先に `/tempvc setup` を実行してください。', ...ephemeral });
+        return;
+      }
+      if (sub === 'list') {
+        const names = tempVc.getNames(guild.id);
+        const config = tempVc.getGuildConfig(guild.id);
+        if (!names.length) {
+          await interaction.reply({ content: '既定名は登録されていません（部屋名は VC#1、VC#2… の連番になります）。', ...ephemeral });
+          return;
+        }
+        const nextIdx = (config.counter ?? 0) % names.length;
+        const lines = names.map((n, i) => `${i + 1}. ${n}${i === nextIdx ? ' ← 次はこれ' : ''}`);
+        await interaction.reply({ content: `登録されている既定名（${names.length}件、順番に使われます）:\n${lines.join('\n')}`, ...ephemeral });
+        return;
+      }
+      const name = interaction.options.getString('name', true);
+      if (sub === 'add') {
+        if (tempVc.getNames(guild.id).includes(name.trim())) {
+          await interaction.reply({ content: `「${name}」は既に登録されています。`, ...ephemeral });
+          return;
+        }
+        const added = tempVc.addName(guild.id, name);
+        await interaction.reply({
+          content: added
+            ? `既定名「${name.trim()}」を追加しました（現在${tempVc.getNames(guild.id).length}件）。`
+            : `追加できませんでした（上限は${tempVc.MAX_NAMES}件です）。`,
+          ...ephemeral,
+        });
+        return;
+      }
+      if (sub === 'remove') {
+        const removed = tempVc.removeName(guild.id, name);
+        await interaction.reply({
+          content: removed ? `既定名「${name.trim()}」を削除しました。` : `「${name}」は登録されていません。`,
+          ...ephemeral,
+        });
+        return;
+      }
+      return;
+    }
 
     if (sub === 'status') {
       const config = tempVc.getGuildConfig(guild.id);
