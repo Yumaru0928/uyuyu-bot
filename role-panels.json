@@ -7,8 +7,8 @@
       "title": "テストパネル",
       "description": null,
       "style": "button",
-      "channelId": null,
-      "messageId": null,
+      "channelId": "1576624692301664357",
+      "messageId": "1579762648952868865",
       "items": [
         {
           "roleId": "1579761417266135171",
@@ -17,7 +17,7 @@
         }
       ],
       "createdBy": "1575397605016600720",
-      "updatedAt": 1796715147712
+      "updatedAt": 1796715166198
     }
   }
 }
