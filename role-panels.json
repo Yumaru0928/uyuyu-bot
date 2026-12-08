@@ -9,9 +9,15 @@
       "style": "button",
       "channelId": null,
       "messageId": null,
-      "items": [],
+      "items": [
+        {
+          "roleId": "1579761417266135171",
+          "label": null,
+          "emoji": null
+        }
+      ],
       "createdBy": "1575397605016600720",
-      "updatedAt": 1796715114426
+      "updatedAt": 1796715147712
     }
   }
 }
