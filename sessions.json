@@ -73,7 +73,8 @@
           "6c8a",
           "5a6a",
           "3d2c+",
-          "4i5h"
+          "4i5h",
+          "L*6f"
         ],
         "players": {
           "0": {
@@ -91,8 +92,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579860097260069006",
-        "updatedAt": 1796738399761
+        "notifyMessageId": "1579860196954607700",
+        "updatedAt": 1796738423508
       }
     }
   }
