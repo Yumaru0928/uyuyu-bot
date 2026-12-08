@@ -1,26 +1,4 @@
 {
   "version": 1,
-  "challenges": {
-    "1579714594157363334": {
-      "gameId": "othello",
-      "channelId": "1576624692301664357",
-      "challengerId": "1575397605016600720",
-      "opponentId": "960004867542380555",
-      "players": {
-        "1": {
-          "id": "960004867542380555",
-          "displayName": "ゆまる",
-          "isAi": false
-        },
-        "2": {
-          "id": "1575397605016600720",
-          "displayName": "ハレ(Muse)",
-          "isAi": false
-        }
-      },
-      "level": "normal",
-      "guildId": "1557756857332932608",
-      "createdAt": 1796703709612
-    }
-  }
+  "challenges": {}
 }
