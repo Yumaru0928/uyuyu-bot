@@ -13,7 +13,7 @@ const creating = new Set();
 
 async function createRoom(guild, member, config) {
   const channel = await guild.channels.create({
-    name: tempVc.defaultChannelName(member.displayName),
+    name: tempVc.nextChannelName(guild.id),
     type: ChannelType.GuildVoice,
     parent: config.categoryId,
     reason: 'tempVC: ロビー参加による自動作成',

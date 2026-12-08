@@ -26,7 +26,7 @@ async function main() {
   await ok('サーバー設定の保存・取得・解除', () => {
     assert.strictEqual(tv.getGuildConfig('g1'), null);
     tv.setGuildConfig('g1', { lobbyId: 'lobby1', categoryId: 'cat1' });
-    assert.deepStrictEqual(tv.getGuildConfig('g1'), { lobbyId: 'lobby1', categoryId: 'cat1' });
+    assert.deepStrictEqual(tv.getGuildConfig('g1'), { lobbyId: 'lobby1', categoryId: 'cat1', counter: 0 });
     assert.strictEqual(tv.removeGuildConfig('g1'), true);
     assert.strictEqual(tv.getGuildConfig('g1'), null);
     assert.strictEqual(tv.removeGuildConfig('g1'), false);
@@ -88,8 +88,15 @@ async function main() {
     assert.strictEqual(tv.decideLeaveAction({ leftChannelId: null, memberCountAfter: 0 }), 'keep');
   });
 
-  await ok('既定名とオーナー判定', () => {
-    assert.strictEqual(tv.defaultChannelName('たろう'), 'たろうの部屋');
+  await ok('既定名（サーバーごとの連番）とオーナー判定', () => {
+    tv.setGuildConfig('g-name', { lobbyId: 'l', categoryId: 'c' });
+    assert.strictEqual(tv.nextChannelName('g-name'), 'VC#1');
+    assert.strictEqual(tv.nextChannelName('g-name'), 'VC#2');
+    tv.setGuildConfig('g-name2', { lobbyId: 'l', categoryId: 'c' });
+    assert.strictEqual(tv.nextChannelName('g-name2'), 'VC#1');
+    assert.strictEqual(tv.nextChannelName('unknown-guild'), 'VC#1');
+    tv.removeGuildConfig('g-name');
+    tv.removeGuildConfig('g-name2');
     assert.strictEqual(tv.isOwner({ ownerId: 'u1' }, 'u1'), true);
     assert.strictEqual(tv.isOwner({ ownerId: 'u1' }, 'u2'), false);
     assert.strictEqual(tv.isOwner(null, 'u1'), false);

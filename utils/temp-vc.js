@@ -25,7 +25,11 @@ const st = createJsonStore({
     for (const [guildId, g] of Object.entries(raw.guilds)) {
       if (!isPlainObject(g)) continue;
       if (typeof g.lobbyId !== 'string' || typeof g.categoryId !== 'string') continue;
-      out.guilds[guildId] = { lobbyId: g.lobbyId, categoryId: g.categoryId };
+      out.guilds[guildId] = {
+        lobbyId: g.lobbyId,
+        categoryId: g.categoryId,
+        counter: typeof g.counter === 'number' ? g.counter : 0,
+      };
     }
     for (const [channelId, c] of Object.entries(raw.channels)) {
       if (!isPlainObject(c)) continue;
@@ -49,7 +53,8 @@ function getGuildConfig(guildId) {
 }
 
 function setGuildConfig(guildId, { lobbyId, categoryId }) {
-  st.data.guilds[guildId] = { lobbyId, categoryId };
+  const counter = st.data.guilds[guildId]?.counter ?? 0;
+  st.data.guilds[guildId] = { lobbyId, categoryId, counter };
   st.markDirty();
 }
 
@@ -107,10 +112,17 @@ function listTempChannels(guildId = null) {
 
 // ===== 判定（純粋関数） =====
 
-/** 一時VCの既定名 */
-function defaultChannelName(displayName) {
-  const name = String(displayName ?? '誰か').slice(0, 90);
-  return `${name}の部屋`;
+/**
+ * 一時VCの既定名。サーバーごとの連番で「VC#1」「VC#2」…を返す。
+ * 番号は永続化されるため、再起動をまたいでも重複しない。
+ * 名前はオーナーが /vc rename で自由に変更できる。
+ */
+function nextChannelName(guildId) {
+  const g = st.data.guilds[guildId];
+  if (!g) return 'VC#1';
+  g.counter = (typeof g.counter === 'number' ? g.counter : 0) + 1;
+  st.markDirty();
+  return `VC#${g.counter}`;
 }
 
 /**
@@ -143,7 +155,7 @@ module.exports = {
   forgetTempChannel,
   findOwnedChannel,
   listTempChannels,
-  defaultChannelName,
+  nextChannelName,
   decideJoinAction,
   decideLeaveAction,
   isOwner,
