@@ -35,13 +35,14 @@
           "1": {
             "id": "1090608832629194792",
             "displayName": "1126",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           }
         },
         "ranked": true,
         "level": "normal",
         "notifyMessageId": "1579850743236788288",
-        "updatedAt": 1796736169552
+        "updatedAt": 1796736228718
       }
     }
   }
