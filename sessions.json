@@ -80,7 +80,8 @@
           "6a6b",
           "8a9a",
           "G*6e",
-          "R*2b"
+          "R*2b",
+          "S*5b"
         ],
         "players": {
           "0": {
@@ -98,8 +99,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1579861382508314685",
-        "updatedAt": 1796738706384
+        "notifyMessageId": "1579861623261106339",
+        "updatedAt": 1796738763596
       }
     }
   }
