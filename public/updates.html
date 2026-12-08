@@ -95,6 +95,22 @@
 
     <!-- ▼ 新しい記事はここに追加（新しい順） ▼ -->
 
+    <article class="post" id="v1-2-7">
+      <div class="post-head">
+        <span class="ver">Ver. 1.2.7</span>
+        <time class="post-date" datetime="2026-12-08">2026年12月8日</time>
+      </div>
+      <h2>一時ボイスチャンネル（tempVC）を追加しました</h2>
+      <p>ロビーVCに参加するだけで、自分専用のボイスチャンネルが自動で作られるようになりました。全員が退出すると部屋は自動で片付きます。</p>
+
+      <h3>tempVC</h3>
+      <ul>
+        <li><strong>入るだけで作成</strong>：管理者が <code>/tempvc setup</code> で用意したロビーVCに参加すると、部屋が自動作成され、そのまま移動できます。ロビーは1サーバーに複数作れ、ロビーごとに部屋の既定名を設定できます（同じ名前の部屋が複数ある場合は #2 のように連番が付きます）。名前はオーナーが自由に変更できます。</li>
+        <li><strong>自動で片付け</strong>：全員が退出した部屋は自動で削除されます。Botの再起動時にも空の部屋は掃除されます。</li>
+        <li><strong>オーナー操作</strong>：部屋のオーナーは <code>/vc</code> コマンドで、名前変更・人数制限・ロック・メンバーの切断・オーナー譲渡ができます。オーナーがいなくなった部屋は <code>/vc claim</code> で引き継げます。</li>
+      </ul>
+    </article>
+
     <article class="post" id="v1-2-6">
       <div class="post-head">
         <span class="ver">Ver. 1.2.6</span>
