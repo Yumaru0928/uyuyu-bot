@@ -13,6 +13,7 @@ const { updateChannelConfig } = require('./utils/channel-config.js');
 const aiMessages = require('./utils/ai-messages.js');
 const ratings = require('./utils/rating.js');     // 対戦ゲームのレート
 const sessions = require('./utils/sessions.js');  // 進行中の対局（再起動しても続きから遊べるようにする）
+const stickyMessages = require('./utils/sticky.js'); // スティッキーメッセージの設定
 const pendingChallenges = require('./utils/pending-challenges.js'); // 対戦申し込み（再起動をまたいでも応答できるよう保存する）
 const challenge = require('./utils/challenge.js'); // 対戦申し込みのボタン処理と期限切れの掃除
 const babanukiRecords = require('./utils/babanuki-records.js'); // Web版ババ抜きの勝敗記録（レートなし）
@@ -275,6 +276,7 @@ const messageLogEvent = require('./events/message-log.js');
 const rankMessageEvent = require('./events/rank-message.js');
 const rankVoiceEvent = require('./events/rank-voice.js');
 const guildJoinEvent = require('./events/guild-join.js');
+const stickyMessageEvent = require('./events/sticky-message.js');
 
 
 // その他の個別イベント登録
@@ -286,6 +288,7 @@ client.on(messageLogEvent.name, (...args) => messageLogEvent.execute(...args));
 client.on(rankMessageEvent.name, (...args) => rankMessageEvent.execute(...args));
 client.on(rankVoiceEvent.name, (...args) => rankVoiceEvent.execute(...args));
 client.on(guildJoinEvent.name, (...args) => guildJoinEvent.execute(...args));
+client.on(stickyMessageEvent.name, (...args) => stickyMessageEvent.execute(...args));
 
 // ★ Express に client インスタンスを登録
 app.set('client', client);
@@ -569,7 +572,7 @@ if (githubSettings()) {
 // ・読み戻しに失敗したまま保存すると、data ブランチにある既存のデータを空の内容で上書きしてしまう。
 //   そのため「読み戻しに成功した」または「初回でファイルがまだ無い」場合だけ、保存を有効にする。
 // ・GITHUB_TOKEN / GITHUB_REPO が無い（ローカル実行）ときは何もしない。data/ 配下のファイルに保存される
-const gameStores = [ratings.store, sessions.store, pendingChallenges.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store];
+const gameStores = [ratings.store, sessions.store, pendingChallenges.store, babanukiRecords.store, gachaCollection.store, kifuRecords.store, mahjongHistory.store, reminders.store, rankStats.store, scheduledOwnerDm.store, stickyMessages.store];
 
 async function restoreJsonStoreFromGitHub(store) {
     const github = githubSettings();
@@ -659,6 +662,32 @@ client.on(Events.InteractionCreate, async interaction => {
                 await command.autocomplete(interaction);
             } catch (error) {
                 console.error('[Autocomplete] 処理に失敗しました:', error);
+            }
+        }
+        return;
+    }
+
+    // コンテキストメニュー（右クリック→アプリ）コマンドはこちらで捌く
+    if (interaction.isContextMenuCommand()) {
+        activity.record(`cmd:${interaction.commandName}`);
+        const command = interaction.client.commands.get(interaction.commandName);
+        if (!command) {
+            console.error(`${interaction.commandName} に一致するコマンドが見つかりませんでした。`);
+            return;
+        }
+        try {
+            await command.execute(interaction);
+        } catch (error) {
+            console.error(error);
+            const payload = { content: 'このコマンドの実行中にエラーが発生しました！', flags: MessageFlags.Ephemeral };
+            try {
+                if (interaction.replied || interaction.deferred) {
+                    await interaction.followUp(payload);
+                } else {
+                    await interaction.reply(payload);
+                }
+            } catch (replyError) {
+                console.error('[Interaction] エラー応答の送信に失敗しました:', replyError.message);
             }
         }
         return;
