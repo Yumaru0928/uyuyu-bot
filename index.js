@@ -274,6 +274,7 @@ const honeypotEvent = require('./events/honeypot.js');
 const messageLogEvent = require('./events/message-log.js');
 const rankMessageEvent = require('./events/rank-message.js');
 const rankVoiceEvent = require('./events/rank-voice.js');
+const guildJoinEvent = require('./events/guild-join.js');
 
 
 // その他の個別イベント登録
@@ -284,6 +285,7 @@ client.on(honeypotEvent.name, (...args) => honeypotEvent.execute(...args));
 client.on(messageLogEvent.name, (...args) => messageLogEvent.execute(...args));
 client.on(rankMessageEvent.name, (...args) => rankMessageEvent.execute(...args));
 client.on(rankVoiceEvent.name, (...args) => rankVoiceEvent.execute(...args));
+client.on(guildJoinEvent.name, (...args) => guildJoinEvent.execute(...args));
 
 // ★ Express に client インスタンスを登録
 app.set('client', client);
