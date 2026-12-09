@@ -91,6 +91,75 @@ function getAI() {
     return client;
 }
 
+// ---------- Google 検索グラウンディング ----------
+// 対応モデルでは、AI が必要と判断したときだけ Web 検索してから回答する。
+// 非対応モデルは tools が原因で 400 を返すので、その場合は検索なしで再試行する
+const SEARCH_TOOLS = [{ googleSearch: {} }];
+
+// チャット用 generateContent / chats.create の config を組み立てる
+function buildChatConfig(useSearch = true) {
+    const config = { systemInstruction: CHAT_SYSTEM_INSTRUCTION };
+    if (useSearch) config.tools = SEARCH_TOOLS;
+    return config;
+}
+
+// グラウンディングが原因らしいエラーか
+function isGroundingError(error) {
+    if (error?.status !== 400) return false;
+    return /tool|search|grounding/i.test(error?.message || '');
+}
+
+/**
+ * チャット用に generateContent を呼ぶ（/chat 用）。
+ * 検索グラウンディング付きで試し、グラウンディング起因のエラーなら
+ * そのモデルは検索なしで再試行する。
+ */
+async function generateChatContent(model, contents) {
+    try {
+        return await getAI().models.generateContent({ model, config: buildChatConfig(true), contents });
+    } catch (error) {
+        if (!isGroundingError(error)) throw error;
+        console.warn(`[gemini] モデル ${model} はグラウンディングが使えないため、検索なしで再試行します`);
+        return getAI().models.generateContent({ model, config: buildChatConfig(false), contents });
+    }
+}
+
+/**
+ * チャット用に chats.create + sendMessage をまとめて呼ぶ（返信チャット用）。
+ * グラウンディングの扱いは generateChatContent と同じ。
+ */
+async function sendChatMessage(model, history, contents) {
+    const attempt = useSearch => getAI().chats.create({
+        model,
+        config: buildChatConfig(useSearch),
+        history
+    }).sendMessage({ message: contents });
+    try {
+        return await attempt(true);
+    } catch (error) {
+        if (!isGroundingError(error)) throw error;
+        console.warn(`[gemini] モデル ${model} はグラウンディングが使えないため、検索なしで再試行します`);
+        return attempt(false);
+    }
+}
+
+// グラウンディングで参照した Web ページを「🔎 参考」フッターにする。無ければ空文字
+function groundingSourcesFooter(response, max = 3) {
+    const chunks = response?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+    if (!Array.isArray(chunks)) return '';
+    const seen = new Set();
+    const lines = [];
+    for (const chunk of chunks) {
+        const web = chunk?.web;
+        if (!web?.uri || seen.has(web.uri)) continue;
+        seen.add(web.uri);
+        const title = (web.title || web.uri).replace(/[\[\]]/g, '');
+        lines.push(`- [${title}](${web.uri})`);
+        if (lines.length >= max) break;
+    }
+    return lines.length ? `\n\n🔎 参考\n${lines.join('\n')}` : '';
+}
+
 // ---------- エラー判定 ----------
 function isNotFound(error) {
     return error?.status === 404 || /not found|\b404\b/i.test(error?.message || '');
@@ -275,6 +344,11 @@ module.exports = {
     GeminiConfigError,
     FileFetchError,
     getAI,
+    buildChatConfig,
+    isGroundingError,
+    generateChatContent,
+    sendChatMessage,
+    groundingSourcesFooter,
     isNotFound,
     isRateLimitedOrBusy,
     isFallbackable,

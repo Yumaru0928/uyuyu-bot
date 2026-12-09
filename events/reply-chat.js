@@ -3,8 +3,9 @@ const {
     LOADING,
     NO_MENTIONS,
     CHAT_MODELS,
-    CHAT_SYSTEM_INSTRUCTION,
     getAI,
+    sendChatMessage,
+    groundingSourcesFooter,
     describeError,
     withModelFallback,
     urlToGenerativePart,
@@ -279,11 +280,7 @@ module.exports = {
 
             const result = await withModelFallback(
                 CHAT_MODELS,
-                model => getAI().chats.create({
-                    model,
-                    config: { systemInstruction: CHAT_SYSTEM_INSTRUCTION },
-                    history
-                }).sendMessage({ message: contents }),
+                model => sendChatMessage(model, history, contents),
                 model => initialReply.edit({
                     content: `${LOADING} モデル ${model} がレート制限か混雑中のため、次のモデルに切り替えています...`,
                     allowedMentions: NO_MENTIONS
@@ -294,7 +291,7 @@ module.exports = {
             finished = true;
             clearTimeout(slowTimer);
 
-            const replyText = (result.text ?? '').trim();
+            const replyText = (result.text ?? '').trim() + groundingSourcesFooter(result);
             const messages = await buildReplyMessages(replyText);
             const showContinuation = !messages.hasLatexImage;
 
