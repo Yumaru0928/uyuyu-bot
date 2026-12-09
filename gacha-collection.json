@@ -745,19 +745,23 @@
     },
     "1294678688712884297": {
       "items": {
-        "uyuyu_crying": 2,
+        "uyuyu_crying": 3,
         "uyuyu_fucking": 4,
         "uyuyu_uhe": 3,
-        "uyuyu": 3,
+        "uyuyu": 5,
         "uyuyu_santa": 1,
         "uyuyun": 1,
-        "uyuyu_tonakai": 2,
+        "uyuyu_tonakai": 3,
         "uyuyu_hotcake": 1,
-        "uyuyu_crashed": 2,
-        "uyuyu_peace_sign": 1
+        "uyuyu_crashed": 4,
+        "uyuyu_peace_sign": 1,
+        "uyuyu_golden": 1,
+        "uyuyu_sweating": 1,
+        "uyuyu_blur": 1,
+        "uyuyu_abstracted": 1
       },
-      "total": 20,
-      "updatedAt": 1796814429293
+      "total": 30,
+      "updatedAt": 1796814454049
     }
   },
   "wins": {
