@@ -49,10 +49,15 @@ function weatherCodeToText(code) {
     return WEATHER_CODE_TEXT[code] ?? `天気コード${code}`;
 }
 
+// 座標解決の結果から「場所」ラベルを作る
+function placeLabel(geo) {
+    const region = [geo.admin1, geo.country].filter(Boolean).join('、');
+    return region ? `${geo.name}（${region}）` : String(geo.name);
+}
+
 // Open-Meteo の応答を、モデルへ返すコンパクトな形に整える（純粋関数・テスト対象）
 function formatWeatherResult(geo, forecast, day = 'today') {
-    const region = [geo.admin1, geo.country].filter(Boolean).join('、');
-    const place = region ? `${geo.name}（${region}）` : String(geo.name);
+    const place = placeLabel(geo);
     const current = forecast.current ? {
         状況: weatherCodeToText(forecast.current.weather_code),
         気温: `${forecast.current.temperature_2m}℃`,
@@ -149,12 +154,72 @@ async function getWeather(args) {
         timezone: 'auto',
         forecast_days: String(forecastDays)
     });
-    const forecast = await fetchJson(`https://api.open-meteo.com/v1/forecast?${params}`);
-    return {
-        response: formatWeatherResult(geo, forecast, day),
-        // Open-Meteo のデータは CC BY 4.0 のため出典クレジットを出す
-        sources: [{ title: '天気データ: Open-Meteo', uri: 'https://open-meteo.com/' }]
-    };
+    try {
+        const forecast = await fetchJson(`https://api.open-meteo.com/v1/forecast?${params}`);
+        return {
+            response: formatWeatherResult(geo, forecast, day),
+            // Open-Meteo のデータは CC BY 4.0 のため出典クレジットを出す
+            sources: [{ title: '天気データ: Open-Meteo', uri: 'https://open-meteo.com/' }]
+        };
+    } catch (error) {
+        // Open-Meteo は共有 IP だと 429 になりやすい（Render 実績あり）。wttr.in で代替する
+        console.info(`[chat-tools] Open-Meteo の予報に失敗したため wttr.in で代替します: ${error.message}`);
+        const wttr = await fetchJson(
+            `https://wttr.in/${geo.latitude},${geo.longitude}?format=j1`,
+            { headers: { 'User-Agent': 'uyuyu-bot weather tool (https://uyuyu-bot.onrender.com/)' } }
+        );
+        return {
+            response: formatWttrResult(geo, wttr, day),
+            sources: [{ title: '天気データ: wttr.in', uri: 'https://wttr.in/' }]
+        };
+    }
+}
+
+// wttr.in の天気説明（英語）→ 日本語。無いものは英語のままモデルに渡す
+const WTTR_DESC_JA = {
+    'Sunny': '晴れ', 'Clear': '快晴', 'Partly cloudy': '晴れ時々曇り',
+    'Cloudy': '曇り', 'Overcast': '曇り（本曇り）', 'Mist': '霧', 'Fog': '霧',
+    'Patchy rain possible': '雨の可能性あり', 'Light rain': '小雨', 'Light drizzle': '霧雨',
+    'Patchy light rain': '小雨（所により）', 'Patchy light drizzle': '霧雨（所により）',
+    'Moderate rain': '雨', 'Moderate rain at times': '時々雨', 'Heavy rain': '大雨', 'Heavy rain at times': '時々大雨',
+    'Light rain shower': '弱いにわか雨', 'Moderate or heavy rain shower': 'にわか雨', 'Torrential rain shower': '激しいにわか雨',
+    'Light snow': '小雪', 'Patchy light snow': '小雪（所により）', 'Moderate snow': '雪', 'Heavy snow': '大雪',
+    'Blizzard': '吹雪', 'Light snow showers': '弱いにわか雪', 'Moderate or heavy snow showers': 'にわか雪',
+    'Thundery outbreaks possible': '雷雨の可能性あり', 'Patchy light rain with thunder': '弱い雷雨',
+    'Moderate or heavy rain with thunder': '雷雨', 'Patchy light snow with thunder': '雷を伴う小雪',
+    'Freezing fog': '着氷性の霧', 'Light freezing rain': '着氷性の雨（弱い）', 'Ice pellets': '凍雨'
+};
+
+function wttrDescToJa(desc) {
+    return WTTR_DESC_JA[desc] ?? desc;
+}
+
+// wttr.in（format=j1）の応答を、Open-Meteo と同じ形に整える（純粋関数・テスト対象）
+function formatWttrResult(geo, json, day = 'today') {
+    const cc = json?.current_condition?.[0];
+    const current = cc ? {
+        状況: wttrDescToJa(cc.weatherDesc?.[0]?.value || ''),
+        気温: `${cc.temp_C}℃`,
+        体感気温: `${cc.FeelsLikeC}℃`,
+        湿度: `${cc.humidity}%`,
+        風速: `${cc.windspeedKmph}km/h`
+    } : null;
+
+    const allDays = Array.isArray(json?.weather) ? json.weather : [];
+    const dayCount = day === 'week' ? allDays.length : day === 'tomorrow' ? 2 : 1;
+    const days = allDays.slice(0, dayCount).map(d => {
+        const hourly = Array.isArray(d.hourly) ? d.hourly : [];
+        const mid = hourly[Math.min(4, Math.max(0, hourly.length - 1))];
+        const rains = hourly.map(h => Number(h.chanceofrain)).filter(n => Number.isFinite(n));
+        return {
+            日付: d.date,
+            天気: wttrDescToJa(mid?.weatherDesc?.[0]?.value || ''),
+            最高気温: `${d.maxtempC}℃`,
+            最低気温: `${d.mintempC}℃`,
+            降水確率: rains.length ? `最大${Math.max(...rains)}%` : '不明'
+        };
+    });
+    return { 場所: placeLabel(geo), 現在: current, 日別: days };
 }
 
 // ---------- search_web（Tavily） ----------
@@ -276,6 +341,7 @@ module.exports = {
     weatherCodeToText,
     pickBestPlace,
     formatWeatherResult,
+    formatWttrResult,
     formatSearchResults,
     getToolDeclarations,
     buildFunctionTools,

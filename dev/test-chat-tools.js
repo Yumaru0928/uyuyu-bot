@@ -11,6 +11,7 @@ const {
   weatherCodeToText,
   pickBestPlace,
   formatWeatherResult,
+  formatWttrResult,
   formatSearchResults,
   getToolDeclarations,
   executeToolCall,
@@ -71,6 +72,29 @@ async function main() {
 
     assert.strictEqual(formatWeatherResult(GEO, FORECAST, 'tomorrow').日別.length, 2);
     assert.strictEqual(formatWeatherResult(GEO, FORECAST, 'week').日別.length, 3);
+  });
+
+  await ok('formatWttrResult は wttr.in の応答を Open-Meteo と同じ形に整える', () => {
+    const wttr = {
+      current_condition: [{ temp_C: '11', FeelsLikeC: '9', humidity: '60', weatherDesc: [{ value: 'Partly cloudy' }], windspeedKmph: '13' }],
+      weather: [
+        { date: '2026-12-09', maxtempC: '13', mintempC: '5', hourly: [
+          { chanceofrain: '10', weatherDesc: [{ value: 'Sunny' }] },
+          { chanceofrain: '80', weatherDesc: [{ value: 'Light rain' }] }
+        ] },
+        { date: '2026-12-10', maxtempC: '15', mintempC: '6', hourly: [
+          { chanceofrain: '20', weatherDesc: [{ value: 'Cloudy' }] }
+        ] }
+      ]
+    };
+    const today = formatWttrResult(GEO, wttr, 'today');
+    assert.strictEqual(today.場所, '東京（東京都、日本）');
+    assert.strictEqual(today.現在.状況, '晴れ時々曇り');
+    assert.strictEqual(today.現在.気温, '11℃');
+    assert.strictEqual(today.日別.length, 1);
+    assert.strictEqual(today.日別[0].天気, '小雨');
+    assert.strictEqual(today.日別[0].降水確率, '最大80%');
+    assert.strictEqual(formatWttrResult(GEO, wttr, 'tomorrow').日別.length, 2);
   });
 
   await ok('formatSearchResults は最大5件に絞り、抜粋を300字で切る', () => {
