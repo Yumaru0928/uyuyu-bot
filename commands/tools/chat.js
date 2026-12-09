@@ -10,7 +10,6 @@ const {
     NO_MENTIONS,
     CHAT_MODELS,
     generateChatContent,
-    groundingSourcesFooter,
     describeError,
     withModelFallback,
     urlToGenerativePart
@@ -164,7 +163,7 @@ module.exports = {
                 contents = [userPrompt, filePart];
             }
 
-            const response = await generateWithFallback(
+            const { response, sourcesFooter } = await generateWithFallback(
                 selectedModel,
                 contents,
                 model => editFirst({
@@ -176,7 +175,7 @@ module.exports = {
             isCompleted = true;
             clearTimeout(slowTimer);
 
-            const replyText = (response.text || "応答を取得できませんでした。") + groundingSourcesFooter(response);
+            const replyText = (response.text || "応答を取得できませんでした。") + sourcesFooter;
 
             const messages = await buildReplyMessages(replyText);
             // 数式画像がある応答では「(続き)」を付けない

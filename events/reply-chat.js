@@ -5,7 +5,6 @@ const {
     CHAT_MODELS,
     getAI,
     sendChatMessage,
-    groundingSourcesFooter,
     describeError,
     withModelFallback,
     urlToGenerativePart,
@@ -278,7 +277,7 @@ module.exports = {
                 ? [userText || 'このファイルについて教えてください。', ...extraParts]
                 : userText;
 
-            const result = await withModelFallback(
+            const { response: result, sourcesFooter } = await withModelFallback(
                 CHAT_MODELS,
                 model => sendChatMessage(model, history, contents),
                 model => initialReply.edit({
@@ -291,7 +290,7 @@ module.exports = {
             finished = true;
             clearTimeout(slowTimer);
 
-            const replyText = (result.text ?? '').trim() + groundingSourcesFooter(result);
+            const replyText = (result.text ?? '').trim() + sourcesFooter;
             const messages = await buildReplyMessages(replyText);
             const showContinuation = !messages.hasLatexImage;
 

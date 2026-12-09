@@ -1,0 +1,243 @@
+// chat-tools.js
+// /chat と返信チャットで使う、Bot 側で実行する道具（Gemini の function calling）。
+// ・get_weather: Open-Meteo（キー不要）で地名から天気予報を取る
+// ・search_web: Tavily で Web 検索する（環境変数 TAVILY_API_KEY が必要。無ければ道具自体を出さない）
+// 道具の実行に失敗しても例外は投げず、モデルへ { error } を返して通常回答に落とす。
+const FETCH_TIMEOUT_MS = 8000;
+
+// ---------- 共通 fetch（タイムアウト付き） ----------
+async function fetchJson(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// ---------- get_weather（Open-Meteo） ----------
+// WMO weather code → 日本語
+const WEATHER_CODE_TEXT = {
+    0: '晴れ', 1: 'ほぼ晴れ', 2: '晴れ時々曇り', 3: '曇り',
+    45: '霧', 48: '霧（着氷性）',
+    51: '霧雨（弱い）', 53: '霧雨', 55: '霧雨（強い）', 56: '着氷性の霧雨（弱い）', 57: '着氷性の霧雨',
+    61: '雨（弱い）', 63: '雨', 65: '雨（強い）', 66: '着氷性の雨（弱い）', 67: '着氷性の雨',
+    71: '雪（弱い）', 73: '雪', 75: '雪（強い）', 77: '雪あられ',
+    80: 'にわか雨（弱い）', 81: 'にわか雨', 82: 'にわか雨（強い）',
+    85: 'にわか雪（弱い）', 86: 'にわか雪（強い）',
+    95: '雷雨', 96: '雷雨と雹（弱い）', 99: '雷雨と雹'
+};
+
+function weatherCodeToText(code) {
+    return WEATHER_CODE_TEXT[code] ?? `天気コード${code}`;
+}
+
+// Open-Meteo の応答を、モデルへ返すコンパクトな形に整える（純粋関数・テスト対象）
+function formatWeatherResult(geo, forecast, day = 'today') {
+    const region = [geo.admin1, geo.country].filter(Boolean).join('、');
+    const place = region ? `${geo.name}（${region}）` : String(geo.name);
+    const current = forecast.current ? {
+        状況: weatherCodeToText(forecast.current.weather_code),
+        気温: `${forecast.current.temperature_2m}℃`,
+        体感気温: `${forecast.current.apparent_temperature}℃`,
+        湿度: `${forecast.current.relative_humidity_2m}%`,
+        風速: `${forecast.current.wind_speed_10m}km/h`
+    } : null;
+
+    const daily = forecast.daily;
+    const dayCount = !daily ? 0 : day === 'week' ? daily.time.length : day === 'tomorrow' ? 2 : 1;
+    const days = [];
+    for (let i = 0; i < dayCount && i < (daily?.time.length ?? 0); i++) {
+        days.push({
+            日付: daily.time[i],
+            天気: weatherCodeToText(daily.weather_code[i]),
+            最高気温: `${daily.temperature_2m_max[i]}℃`,
+            最低気温: `${daily.temperature_2m_min[i]}℃`,
+            降水確率: daily.precipitation_probability_max?.[i] == null ? '不明' : `最大${daily.precipitation_probability_max[i]}%`
+        });
+    }
+    return { 場所: place, 現在: current, 日別: days };
+}
+
+// 候補から最適な場所を選ぶ（純粋関数・テスト対象）。
+// 日本語の地名なら日本の候補を優先し、あとは人口が多い順
+// （「福岡」「横浜」など、同名の小さな地名より主要都市を取るため）
+function pickBestPlace(results, preferJapan) {
+    if (!Array.isArray(results) || !results.length) return null;
+    let pool = results;
+    if (preferJapan) {
+        const jp = results.filter(r => r.country_code === 'JP');
+        if (jp.length) pool = jp;
+    }
+    return [...pool].sort((a, b) => (b.population || 0) - (a.population || 0))[0];
+}
+
+// 地名→座標。Open-Meteo の検索は名前の完全一致寄りで、「東京」だと東京都が、
+// 「横浜」だと横浜市でなく同名の小さな町がヒットする。そのため 市・都・府・県 を
+// 補った候補もまとめて集め、人口が最大のものを採用する
+async function geocode(location) {
+    // 「京都」のように末尾の字だけで接尾辞判定はできないため、常に候補を全部試す
+    const variants = [location, `${location}市`, `${location}都`, `${location}府`, `${location}県`];
+    const preferJapan = /[぀-ヿ一-鿿]/.test(location);
+    const merged = new Map();
+    for (const variant of variants) {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(variant)}&count=10&language=ja&format=json`;
+        const json = await fetchJson(url);
+        for (const result of json?.results || []) merged.set(result.id, result);
+    }
+    return pickBestPlace([...merged.values()], preferJapan);
+}
+
+async function getWeather(args) {
+    const location = String(args?.location || '').trim();
+    if (!location) return { response: { error: '場所が指定されていません' }, sources: [] };
+    const day = ['today', 'tomorrow', 'week'].includes(args?.day) ? args.day : 'today';
+
+    const geo = await geocode(location);
+    if (!geo) return { response: { error: `「${location}」という場所が見つかりませんでした` }, sources: [] };
+
+    const forecastDays = day === 'week' ? 7 : 3;
+    const params = new URLSearchParams({
+        latitude: String(geo.latitude),
+        longitude: String(geo.longitude),
+        current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        timezone: 'auto',
+        forecast_days: String(forecastDays)
+    });
+    const forecast = await fetchJson(`https://api.open-meteo.com/v1/forecast?${params}`);
+    return {
+        response: formatWeatherResult(geo, forecast, day),
+        // Open-Meteo のデータは CC BY 4.0 のため出典クレジットを出す
+        sources: [{ title: '天気データ: Open-Meteo', uri: 'https://open-meteo.com/' }]
+    };
+}
+
+// ---------- search_web（Tavily） ----------
+function tavilyApiKey() {
+    return process.env.TAVILY_API_KEY || null;
+}
+
+// Tavily の応答を、モデルへ返す形と出典リストに整える（純粋関数・テスト対象）
+function formatSearchResults(json, maxResults = 5) {
+    const results = Array.isArray(json?.results) ? json.results : [];
+    const items = results.slice(0, maxResults).map(r => ({
+        title: r.title || '',
+        url: r.url || '',
+        snippet: String(r.content || '').slice(0, 300)
+    })).filter(r => r.url);
+    return {
+        response: { results: items },
+        sources: items.map(r => ({ title: r.title || r.url, uri: r.url }))
+    };
+}
+
+async function searchWeb(args) {
+    const query = String(args?.query || '').trim();
+    if (!query) return { response: { error: '検索クエリが指定されていません' }, sources: [] };
+    const key = tavilyApiKey();
+    if (!key) return { response: { error: 'Web検索は現在利用できません' }, sources: [] };
+    const topic = args?.topic === 'news' ? 'news' : 'general';
+
+    const json = await fetchJson('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+            query,
+            topic,
+            search_depth: 'basic',
+            max_results: 5,
+            include_answer: false,
+            include_raw_content: false
+        })
+    });
+    return formatSearchResults(json);
+}
+
+// ---------- 道具の宣言と実行 ----------
+const TOOL_DECLARATIONS = [
+    {
+        name: 'get_weather',
+        description: '指定した場所の天気予報を調べます。現在の天気と、今日・明日・今週の予報（天気、最高/最低気温、降水確率）が分かります。天気に関する質問では、推測せず必ずこの道具を使ってください。',
+        parametersJsonSchema: {
+            type: 'object',
+            properties: {
+                location: { type: 'string', description: '地名（例: 東京、大阪市、札幌）' },
+                day: { type: 'string', enum: ['today', 'tomorrow', 'week'], description: 'いつの予報か。省略時は today' }
+            },
+            required: ['location']
+        }
+    },
+    {
+        name: 'search_web',
+        description: 'Webを検索して最新の情報を調べます。ニュース、最近の出来事、知識にない・変わりうる情報について聞かれたときに使ってください。',
+        parametersJsonSchema: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: '検索クエリ' },
+                topic: { type: 'string', enum: ['general', 'news'], description: 'ニュース系の話題なら news。省略時は general' }
+            },
+            required: ['query']
+        }
+    }
+];
+
+// 今使える道具の宣言を返す。TAVILY_API_KEY が無ければ search_web は出さない
+function getToolDeclarations() {
+    return TOOL_DECLARATIONS.filter(d => d.name !== 'search_web' || tavilyApiKey());
+}
+
+// config.tools に入れる形
+function buildFunctionTools() {
+    const declarations = getToolDeclarations();
+    return declarations.length ? [{ functionDeclarations: declarations }] : [];
+}
+
+const TOOL_HANDLERS = { get_weather: getWeather, search_web: searchWeb };
+
+/**
+ * モデルからの道具呼び出しを1件実行する。失敗しても例外は投げず、
+ * モデルへ返す { error } と出典リストを返す。
+ * @returns {Promise<{response: object, sources: {title: string, uri: string}[]}>}
+ */
+async function executeToolCall(name, args) {
+    const handler = TOOL_HANDLERS[name];
+    if (!handler) return { response: { error: `未知の道具です: ${name}` }, sources: [] };
+    try {
+        return await handler(args || {});
+    } catch (error) {
+        console.warn(`[chat-tools] 道具 ${name} の実行に失敗しました:`, error.message);
+        return { response: { error: '情報を取得できませんでした' }, sources: [] };
+    }
+}
+
+// 道具の実行結果から「🔎 参考」フッターを作る。無ければ空文字
+function toolSourcesFooter(sourceRuns, max = 3) {
+    const seen = new Set();
+    const lines = [];
+    for (const sources of sourceRuns || []) {
+        for (const source of sources || []) {
+            if (!source?.uri || seen.has(source.uri)) continue;
+            seen.add(source.uri);
+            const title = String(source.title || source.uri).replace(/[\[\]]/g, '');
+            lines.push(`- [${title}](${source.uri})`);
+            if (lines.length >= max) break;
+        }
+        if (lines.length >= max) break;
+    }
+    return lines.length ? `\n\n🔎 参考\n${lines.join('\n')}` : '';
+}
+
+module.exports = {
+    weatherCodeToText,
+    pickBestPlace,
+    formatWeatherResult,
+    formatSearchResults,
+    getToolDeclarations,
+    buildFunctionTools,
+    executeToolCall,
+    toolSourcesFooter
+};

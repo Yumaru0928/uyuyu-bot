@@ -6,6 +6,7 @@
 // ・Discord 用のメッセージ分割 / 長いコードのファイル化 / クールダウン
 const { GoogleGenAI } = require('@google/genai');
 const { AttachmentBuilder } = require('discord.js');
+const { buildFunctionTools, executeToolCall, toolSourcesFooter } = require('./chat-tools.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -42,7 +43,11 @@ const CHAT_SYSTEM_INSTRUCTION = `あなた（AI）は、Discordのbot「うゆ�
     - 同時に、ユーザーが求める画像に合わせて「flux 1 schnell」向けの英語プロンプトを考案し、以下のフォーマットで出力してください。
       \`\`\`/generate prompt:[考案したプロンプト]\`\`\`
 3. 自然な会話：画像生成の話が出ていないときは、画像生成に関する注記やヒントは一切出力せず、通常の会話に集中してください。
-4.数式はLaTeXで書き、インラインは $...$、独立した式は $$...$$ で囲んでください。`;
+4.数式はLaTeXで書き、インラインは $...$、独立した式は $$...$$ で囲んでください。
+5.道具（ツール）について：
+    - 天気のことは get_weather、最新の出来事やニュース、知識にない・変わりうる情報のことは search_web で調べてから答えてください。推測で断定しないでください。
+    - 道具の結果がエラーで情報が取れなかったときは、取れなかったことを正直に伝えてください。
+    - 道具が要らない話題では、道具を使わずにそのまま答えてください。`;
 
 // ---------- API キー / クライアント ----------
 function loadApiKey() {
@@ -91,16 +96,25 @@ function getAI() {
     return client;
 }
 
-// ---------- Google 検索グラウンディング ----------
-// 対応モデルでは、AI が必要と判断したときだけ Web 検索してから回答する。
-// 検索付きのリクエストは、非対応モデルだと 400、検索枠の上限だと 429 系で
-// 失敗することがある。どちらも「検索なしなら通る」可能性があるので再試行する
+// ---------- 道具（function calling）と検索グラウンディング ----------
+// 現在の API キー／枠では Google 検索グラウンディングが対象外のため、
+// 既定の tools は Bot 側で実行する function calling（utils/chat-tools.js）にしている。
+// グラウンディングが使えるようになったら SEARCH_TOOLS を戻せるよう、部品は残してある。
 const SEARCH_TOOLS = [{ googleSearch: {} }];
 
+// モデルが「今日・明日」を解釈できるよう、現在日時（JST）をシステム指示へ足す
+function currentDateLine() {
+    const fmt = new Intl.DateTimeFormat('ja-JP', {
+        timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric',
+        weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    return `\n\n【現在日時】${fmt.format(new Date())}（日本時間）。「今日」「明日」などの表現はこの日時を基準に解釈してください。`;
+}
+
 // チャット用 generateContent / chats.create の config を組み立てる
-function buildChatConfig(useSearch = true) {
-    const config = { systemInstruction: CHAT_SYSTEM_INSTRUCTION };
-    if (useSearch) config.tools = SEARCH_TOOLS;
+function buildChatConfig(useTools = true) {
+    const config = { systemInstruction: CHAT_SYSTEM_INSTRUCTION + currentDateLine() };
+    if (useTools) config.tools = buildFunctionTools();
     return config;
 }
 
@@ -110,42 +124,82 @@ function isGroundingError(error) {
     return /tool|search|grounding/i.test(error?.message || '');
 }
 
-// 検索付きで失敗したときに、検索なしで再試行する価値があるエラーか。
+// 道具付きで失敗したときに、道具なしで再試行する価値があるエラーか。
 // モデル不在（404）や認証エラーでは再試行しても無駄なので対象外
-function shouldRetryWithoutSearch(error) {
-    return isGroundingError(error) || isRateLimitedOrBusy(error);
+function shouldRetryWithoutTools(error) {
+    if (isRateLimitedOrBusy(error)) return true;
+    if (error?.status !== 400) return false;
+    return /tool|search|grounding|function/i.test(error?.message || '');
+}
+
+// 旧名の互換（意味は shouldRetryWithoutTools と同じ）
+const shouldRetryWithoutSearch = shouldRetryWithoutTools;
+
+// 道具の往復は1リクエストにつき最大2回まで
+const MAX_TOOL_ROUNDS = 2;
+
+// モデルの functionCall 群を実行し、functionResponse のパート配列と出典を返す
+async function runFunctionCalls(functionCalls, sourceRuns) {
+    const parts = [];
+    for (const call of functionCalls) {
+        const { response, sources } = await executeToolCall(call.name, call.args || {});
+        if (sources?.length) sourceRuns.push(sources);
+        const functionResponse = { name: call.name, response };
+        if (call.id) functionResponse.id = call.id;
+        parts.push({ functionResponse });
+    }
+    return parts;
 }
 
 /**
  * チャット用に generateContent を呼ぶ（/chat 用）。
- * 検索グラウンディング付きで試し、グラウンディング起因のエラーなら
- * そのモデルは検索なしで再試行する。
+ * 道具付きで生成し、モデルが道具を求めたら実行して結果を返し、最終回答を得る。
+ * 道具起因のエラーなら、そのモデルは道具なしで再試行する。
+ * @returns {Promise<{response: object, sourcesFooter: string}>}
  */
 async function generateChatContent(model, contents) {
+    const attempt = async (useTools) => {
+        let current = Array.isArray(contents) ? [...contents] : [contents];
+        const sourceRuns = [];
+        let response = await getAI().models.generateContent({ model, config: buildChatConfig(useTools), contents: current });
+        for (let round = 0; useTools && response.functionCalls?.length && round < MAX_TOOL_ROUNDS; round++) {
+            const parts = await runFunctionCalls(response.functionCalls, sourceRuns);
+            const modelTurn = response.candidates?.[0]?.content;
+            current = [...current, ...(modelTurn ? [modelTurn] : []), { role: 'user', parts }];
+            response = await getAI().models.generateContent({ model, config: buildChatConfig(useTools), contents: current });
+        }
+        return { response, sourcesFooter: toolSourcesFooter(sourceRuns) + groundingSourcesFooter(response) };
+    };
     try {
-        return await getAI().models.generateContent({ model, config: buildChatConfig(true), contents });
+        return await attempt(true);
     } catch (error) {
-        if (!shouldRetryWithoutSearch(error)) throw error;
-        console.warn(`[gemini] モデル ${model} の検索付き生成に失敗したため、検索なしで再試行します:`, error.message);
-        return getAI().models.generateContent({ model, config: buildChatConfig(false), contents });
+        if (!shouldRetryWithoutTools(error)) throw error;
+        console.warn(`[gemini] モデル ${model} の道具付き生成に失敗したため、道具なしで再試行します:`, error.message);
+        return attempt(false);
     }
 }
 
 /**
  * チャット用に chats.create + sendMessage をまとめて呼ぶ（返信チャット用）。
- * グラウンディングの扱いは generateChatContent と同じ。
+ * 道具の扱いは generateChatContent と同じ。
+ * @returns {Promise<{response: object, sourcesFooter: string}>}
  */
 async function sendChatMessage(model, history, contents) {
-    const attempt = useSearch => getAI().chats.create({
-        model,
-        config: buildChatConfig(useSearch),
-        history
-    }).sendMessage({ message: contents });
+    const attempt = async (useTools) => {
+        const chat = getAI().chats.create({ model, config: buildChatConfig(useTools), history });
+        const sourceRuns = [];
+        let response = await chat.sendMessage({ message: contents });
+        for (let round = 0; useTools && response.functionCalls?.length && round < MAX_TOOL_ROUNDS; round++) {
+            const parts = await runFunctionCalls(response.functionCalls, sourceRuns);
+            response = await chat.sendMessage({ message: parts });
+        }
+        return { response, sourcesFooter: toolSourcesFooter(sourceRuns) + groundingSourcesFooter(response) };
+    };
     try {
         return await attempt(true);
     } catch (error) {
-        if (!shouldRetryWithoutSearch(error)) throw error;
-        console.warn(`[gemini] モデル ${model} の検索付き生成に失敗したため、検索なしで再試行します:`, error.message);
+        if (!shouldRetryWithoutTools(error)) throw error;
+        console.warn(`[gemini] モデル ${model} の道具付き生成に失敗したため、道具なしで再試行します:`, error.message);
         return attempt(false);
     }
 }
@@ -353,6 +407,7 @@ module.exports = {
     getAI,
     buildChatConfig,
     isGroundingError,
+    shouldRetryWithoutTools,
     shouldRetryWithoutSearch,
     generateChatContent,
     sendChatMessage,
