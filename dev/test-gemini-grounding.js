@@ -10,6 +10,7 @@ const {
   buildChatConfig,
   isGroundingError,
   shouldRetryWithoutSearch,
+  shouldRetryWithoutTools,
   groundingSourcesFooter
 } = require('../utils/gemini.js');
 
@@ -24,10 +25,13 @@ function ok(name, fn) {
 }
 
 async function main() {
-  await ok('buildChatConfig(true) は systemInstruction と検索ツールを含む', () => {
+  await ok('buildChatConfig(true) は systemInstruction（現在日時つき）と道具を含む', () => {
     const config = buildChatConfig(true);
     assert.ok(typeof config.systemInstruction === 'string' && config.systemInstruction.length > 0);
-    assert.deepStrictEqual(config.tools, [{ googleSearch: {} }]);
+    assert.ok(config.systemInstruction.includes('現在日時'));
+    assert.ok(Array.isArray(config.tools));
+    const names = config.tools.flatMap(t => (t.functionDeclarations || []).map(d => d.name));
+    assert.ok(names.includes('get_weather'));
   });
 
   await ok('buildChatConfig(false) は tools を含まない', () => {
@@ -53,6 +57,13 @@ async function main() {
     assert.strictEqual(shouldRetryWithoutSearch({ status: 401, message: 'Invalid API key' }), false);
     assert.strictEqual(shouldRetryWithoutSearch({ status: 400, message: 'Invalid JSON payload received' }), false);
     assert.strictEqual(shouldRetryWithoutSearch(null), false);
+  });
+
+  await ok('shouldRetryWithoutTools は function calling 起因の 400 でも true', () => {
+    assert.strictEqual(shouldRetryWithoutTools({ status: 400, message: 'Function calling is not supported' }), true);
+    assert.strictEqual(shouldRetryWithoutTools({ status: 400, message: 'Invalid tool definition' }), true);
+    assert.strictEqual(shouldRetryWithoutTools({ status: 400, message: 'Invalid JSON payload received' }), false);
+    assert.strictEqual(shouldRetryWithoutTools({ status: 404, message: 'Model not found' }), false);
   });
 
   await ok('groundingSourcesFooter はメタデータが無ければ空文字', () => {
