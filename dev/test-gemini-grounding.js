@@ -9,6 +9,7 @@ const assert = require('node:assert');
 const {
   buildChatConfig,
   isGroundingError,
+  shouldRetryWithoutSearch,
   groundingSourcesFooter
 } = require('../utils/gemini.js');
 
@@ -41,6 +42,17 @@ async function main() {
     assert.strictEqual(isGroundingError({ status: 429, message: 'tool quota exceeded' }), false);
     assert.strictEqual(isGroundingError(null), false);
     assert.strictEqual(isGroundingError(new Error('boom')), false);
+  });
+
+  await ok('shouldRetryWithoutSearch は検索枠の 429 等でも true、モデル不在や認証では false', () => {
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 400, message: 'Tool use is not supported' }), true);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 429, message: 'Resource exhausted' }), true);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 503, message: 'Service unavailable' }), true);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 400, message: 'Grounding quota exceeded' }), true);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 404, message: 'Model not found' }), false);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 401, message: 'Invalid API key' }), false);
+    assert.strictEqual(shouldRetryWithoutSearch({ status: 400, message: 'Invalid JSON payload received' }), false);
+    assert.strictEqual(shouldRetryWithoutSearch(null), false);
   });
 
   await ok('groundingSourcesFooter はメタデータが無ければ空文字', () => {

@@ -93,7 +93,8 @@ function getAI() {
 
 // ---------- Google 検索グラウンディング ----------
 // 対応モデルでは、AI が必要と判断したときだけ Web 検索してから回答する。
-// 非対応モデルは tools が原因で 400 を返すので、その場合は検索なしで再試行する
+// 検索付きのリクエストは、非対応モデルだと 400、検索枠の上限だと 429 系で
+// 失敗することがある。どちらも「検索なしなら通る」可能性があるので再試行する
 const SEARCH_TOOLS = [{ googleSearch: {} }];
 
 // チャット用 generateContent / chats.create の config を組み立てる
@@ -109,6 +110,12 @@ function isGroundingError(error) {
     return /tool|search|grounding/i.test(error?.message || '');
 }
 
+// 検索付きで失敗したときに、検索なしで再試行する価値があるエラーか。
+// モデル不在（404）や認証エラーでは再試行しても無駄なので対象外
+function shouldRetryWithoutSearch(error) {
+    return isGroundingError(error) || isRateLimitedOrBusy(error);
+}
+
 /**
  * チャット用に generateContent を呼ぶ（/chat 用）。
  * 検索グラウンディング付きで試し、グラウンディング起因のエラーなら
@@ -118,8 +125,8 @@ async function generateChatContent(model, contents) {
     try {
         return await getAI().models.generateContent({ model, config: buildChatConfig(true), contents });
     } catch (error) {
-        if (!isGroundingError(error)) throw error;
-        console.warn(`[gemini] モデル ${model} はグラウンディングが使えないため、検索なしで再試行します`);
+        if (!shouldRetryWithoutSearch(error)) throw error;
+        console.warn(`[gemini] モデル ${model} の検索付き生成に失敗したため、検索なしで再試行します:`, error.message);
         return getAI().models.generateContent({ model, config: buildChatConfig(false), contents });
     }
 }
@@ -137,8 +144,8 @@ async function sendChatMessage(model, history, contents) {
     try {
         return await attempt(true);
     } catch (error) {
-        if (!isGroundingError(error)) throw error;
-        console.warn(`[gemini] モデル ${model} はグラウンディングが使えないため、検索なしで再試行します`);
+        if (!shouldRetryWithoutSearch(error)) throw error;
+        console.warn(`[gemini] モデル ${model} の検索付き生成に失敗したため、検索なしで再試行します:`, error.message);
         return attempt(false);
     }
 }
@@ -346,6 +353,7 @@ module.exports = {
     getAI,
     buildChatConfig,
     isGroundingError,
+    shouldRetryWithoutSearch,
     generateChatContent,
     sendChatMessage,
     groundingSourcesFooter,
