@@ -6,6 +6,11 @@
 const FETCH_TIMEOUT_MS = 8000;
 
 // ---------- 共通 fetch（タイムアウト付き） ----------
+// エラーメッセージにホスト名を含める（どの API が制限されたかログで分かるように）
+function urlHost(url) {
+    try { return new URL(url).host; } catch { return 'unknown-host'; }
+}
+
 // 429 / 503 は共有 IP だと一過性に出るため、少し待って最大2回まで再試行する
 async function fetchJson(url, options = {}) {
     let lastError;
@@ -15,7 +20,7 @@ async function fetchJson(url, options = {}) {
         const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
         try {
             const response = await fetch(url, { ...options, signal: controller.signal });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status} (${urlHost(url)})`);
             return await response.json();
         } catch (error) {
             lastError = error;
@@ -93,14 +98,38 @@ async function geocode(location) {
     const preferJapan = /[぀-ヿ一-鿿]/.test(location);
     const merged = new Map();
     for (const variant of variants) {
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(variant)}&count=10&language=ja&format=json`;
-        const json = await fetchJson(url);
+        let json;
+        try {
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(variant)}&count=10&language=ja&format=json`;
+            json = await fetchJson(url);
+        } catch {
+            break; // Open-Meteo 側の制限など。候補が無ければ下の代替検索へ
+        }
         for (const result of json?.results || []) merged.set(result.id, result);
         // 主要都市（人口10万以上）が見つかれば、残りの候補検索は打ち切る
         const best = pickBestPlace([...merged.values()], preferJapan);
         if (best && (best.population || 0) >= 100000) return best;
     }
-    return pickBestPlace([...merged.values()], preferJapan);
+    const best = pickBestPlace([...merged.values()], preferJapan);
+    if (best) return best;
+    // Open-Meteo で引けなかった日本の地名は、国土地理院の住所検索で代替する
+    if (preferJapan) {
+        try { return await geocodeByGsi(location); } catch { return null; }
+    }
+    return null;
+}
+
+// 国土地理院 住所検索 API（キー不要）で地名→座標。日本の地名専用の代替
+async function geocodeByGsi(location) {
+    const url = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(location)}`;
+    const json = await fetchJson(url);
+    const first = Array.isArray(json) ? json[0] : null;
+    const coordinates = first?.geometry?.coordinates;
+    if (!coordinates) return null;
+    const title = String(first.properties?.title || location);
+    // 住所表記は長いので、市・区・町・村までで切る
+    const shortName = title.replace(/(市|区|町|村).*$/, '$1');
+    return { name: shortName, admin1: '', country: '日本', latitude: coordinates[1], longitude: coordinates[0] };
 }
 
 async function getWeather(args) {

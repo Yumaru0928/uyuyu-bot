@@ -107,6 +107,53 @@ async function main() {
     assert.deepStrictEqual(sources, []);
   });
 
+  await ok('get_weather は 429 を2回受けても再試行して成功する（fetch スタブ）', async () => {
+    const originalFetch = global.fetch;
+    let geoCalls = 0;
+    global.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('geocoding-api.open-meteo.com')) {
+        geoCalls++;
+        if (geoCalls <= 2) return { ok: false, status: 429, json: async () => ({}) };
+        return {
+          ok: true, status: 200,
+          json: async () => ({ results: [{ id: 1, name: '東京都', admin1: '東京都', country: '日本', country_code: 'JP', population: 9000000, latitude: 35.6895, longitude: 139.6917 }] })
+        };
+      }
+      return { ok: true, status: 200, json: async () => FORECAST };
+    };
+    try {
+      const { response, sources } = await executeToolCall('get_weather', { location: '東京' });
+      assert.strictEqual(response.場所, '東京都（東京都、日本）');
+      assert.strictEqual(sources.length, 1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  await ok('get_weather は Open-Meteo で引けない地名を国土地理院で代替する（fetch スタブ）', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('geocoding-api.open-meteo.com')) {
+        return { ok: true, status: 200, json: async () => ({}) };
+      }
+      if (u.includes('msearch.gsi.go.jp')) {
+        return {
+          ok: true, status: 200,
+          json: async () => ([{ geometry: { coordinates: [139.4756, 35.7022], type: 'Point' }, properties: { title: '東京都国分寺市本町三丁目' } }])
+        };
+      }
+      return { ok: true, status: 200, json: async () => FORECAST };
+    };
+    try {
+      const { response } = await executeToolCall('get_weather', { location: '国分寺' });
+      assert.strictEqual(response.場所, '東京都国分寺市（日本）');
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
   await ok('toolSourcesFooter は重複を除いて最大3件、無ければ空文字', () => {
     assert.strictEqual(toolSourcesFooter([]), '');
     const footer = toolSourcesFooter([
