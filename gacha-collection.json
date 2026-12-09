@@ -613,17 +613,20 @@
     },
     "1314570348355915846": {
       "items": {
-        "uyuyu_sweating": 8,
+        "uyuyu_sweating": 9,
         "uyuyu_crying": 9,
-        "uyuyu_crashed": 6,
+        "uyuyu_crashed": 9,
         "uyuyu_golden": 1,
-        "uyuyu_rainbow": 2,
+        "uyuyu_rainbow": 3,
         "uyuyu_tonakai": 1,
-        "uyuyu_uhe": 2,
-        "uyuyu_null": 1
+        "uyuyu_uhe": 3,
+        "uyuyu_null": 1,
+        "uyuyun": 1,
+        "uyuyu_fucking": 2,
+        "uyuyu_gliched": 1
       },
-      "total": 30,
-      "updatedAt": 1796268119966
+      "total": 40,
+      "updatedAt": 1796858414274
     },
     "986991576943325204": {
       "items": {
