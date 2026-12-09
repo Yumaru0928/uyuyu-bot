@@ -8,6 +8,7 @@
 const assert = require('node:assert');
 const {
   buildChatConfig,
+  toContentArray,
   isGroundingError,
   shouldRetryWithoutSearch,
   shouldRetryWithoutTools,
@@ -57,6 +58,14 @@ async function main() {
     assert.strictEqual(shouldRetryWithoutSearch({ status: 401, message: 'Invalid API key' }), false);
     assert.strictEqual(shouldRetryWithoutSearch({ status: 400, message: 'Invalid JSON payload received' }), false);
     assert.strictEqual(shouldRetryWithoutSearch(null), false);
+  });
+
+  await ok('toContentArray は素の Part 配列を user の Content に包む（Mixing 対策）', () => {
+    const parts = [{ text: 'こんにちは' }, { inlineData: { mimeType: 'image/png', data: 'xx' } }];
+    assert.deepStrictEqual(toContentArray(parts), [{ role: 'user', parts }]);
+    const contents = [{ role: 'user', parts: [{ text: 'a' }] }, { role: 'model', parts: [{ text: 'b' }] }];
+    assert.deepStrictEqual(toContentArray(contents), contents);
+    assert.deepStrictEqual(toContentArray('文字列'), [{ role: 'user', parts: [{ text: '文字列' }] }]);
   });
 
   await ok('shouldRetryWithoutTools は function calling 起因の 400 でも true', () => {

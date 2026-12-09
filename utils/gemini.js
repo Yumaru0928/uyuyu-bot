@@ -157,9 +157,19 @@ async function runFunctionCalls(functionCalls, sourceRuns) {
  * 道具起因のエラーなら、そのモデルは道具なしで再試行する。
  * @returns {Promise<{response: object, sourcesFooter: string}>}
  */
+// contents を Content オブジェクトの配列にそろえる（純粋関数・テスト対象）。
+// 道具の往復ではモデルの応答（Content）を contents に足すため、元の要素が
+// 素の Part のままだと SDK が "Mixing Content and Parts" エラーになる
+function toContentArray(contents) {
+    if (typeof contents === 'string') return [{ role: 'user', parts: [{ text: contents }] }];
+    if (!Array.isArray(contents)) return [{ role: 'user', parts: [contents] }];
+    if (contents.length && contents.every(c => c && Array.isArray(c.parts))) return [...contents];
+    return [{ role: 'user', parts: contents }];
+}
+
 async function generateChatContent(model, contents) {
     const attempt = async (useTools) => {
-        let current = Array.isArray(contents) ? [...contents] : [contents];
+        let current = toContentArray(contents);
         const sourceRuns = [];
         let response = await getAI().models.generateContent({ model, config: buildChatConfig(useTools), contents: current });
         for (let round = 0; useTools && response.functionCalls?.length && round < MAX_TOOL_ROUNDS; round++) {
@@ -406,6 +416,7 @@ module.exports = {
     FileFetchError,
     getAI,
     buildChatConfig,
+    toContentArray,
     isGroundingError,
     shouldRetryWithoutTools,
     shouldRetryWithoutSearch,

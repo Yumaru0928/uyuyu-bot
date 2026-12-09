@@ -6,16 +6,25 @@
 const FETCH_TIMEOUT_MS = 8000;
 
 // ---------- 共通 fetch（タイムアウト付き） ----------
+// 429 / 503 は共有 IP だと一過性に出るため、少し待って最大2回まで再試行する
 async function fetchJson(url, options = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    try {
-        const response = await fetch(url, { ...options, signal: controller.signal });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-    } finally {
-        clearTimeout(timer);
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+        try {
+            const response = await fetch(url, { ...options, signal: controller.signal });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return await response.json();
+        } catch (error) {
+            lastError = error;
+            if (!/HTTP (429|503)/.test(error.message)) throw error;
+        } finally {
+            clearTimeout(timer);
+        }
     }
+    throw lastError;
 }
 
 // ---------- get_weather（Open-Meteo） ----------
@@ -87,6 +96,9 @@ async function geocode(location) {
         const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(variant)}&count=10&language=ja&format=json`;
         const json = await fetchJson(url);
         for (const result of json?.results || []) merged.set(result.id, result);
+        // 主要都市（人口10万以上）が見つかれば、残りの候補検索は打ち切る
+        const best = pickBestPlace([...merged.values()], preferJapan);
+        if (best && (best.population || 0) >= 100000) return best;
     }
     return pickBestPlace([...merged.values()], preferJapan);
 }
