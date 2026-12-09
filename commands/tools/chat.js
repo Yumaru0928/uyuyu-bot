@@ -9,8 +9,8 @@ const {
     LOADING,
     NO_MENTIONS,
     CHAT_MODELS,
-    CHAT_SYSTEM_INSTRUCTION,
-    getAI,
+    generateChatContent,
+    groundingSourcesFooter,
     describeError,
     withModelFallback,
     urlToGenerativePart
@@ -25,11 +25,7 @@ async function generateWithFallback(selectedModel, contents, onFallback) {
     const modelsToTry = [selectedModel, ...CHAT_MODELS.filter(m => m !== selectedModel)];
     return withModelFallback(
         modelsToTry,
-        model => getAI().models.generateContent({
-            model,
-            config: { systemInstruction: CHAT_SYSTEM_INSTRUCTION },
-            contents
-        }),
+        model => generateChatContent(model, contents),
         onFallback,
         "chat"
     );
@@ -180,7 +176,7 @@ module.exports = {
             isCompleted = true;
             clearTimeout(slowTimer);
 
-            const replyText = response.text || "応答を取得できませんでした。";
+            const replyText = (response.text || "応答を取得できませんでした。") + groundingSourcesFooter(response);
 
             const messages = await buildReplyMessages(replyText);
             // 数式画像がある応答では「(続き)」を付けない

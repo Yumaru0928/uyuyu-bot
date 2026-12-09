@@ -1,0 +1,82 @@
+'use strict';
+
+// Google 検索グラウンディング（utils/gemini.js）の検証。
+// ・config に検索ツールが付く／付かないが切り替えられる
+// ・グラウンディング起因のエラーだけを「検索なしで再試行すべき」と判定する
+// ・出典フッターは重複を除いて最大3件まで、無ければ空文字
+
+const assert = require('node:assert');
+const {
+  buildChatConfig,
+  isGroundingError,
+  groundingSourcesFooter
+} = require('../utils/gemini.js');
+
+let passed = 0;
+function ok(name, fn) {
+  return Promise.resolve()
+    .then(fn)
+    .then(() => {
+      passed++;
+      console.log(`  ✓ ${name}`);
+    });
+}
+
+async function main() {
+  await ok('buildChatConfig(true) は systemInstruction と検索ツールを含む', () => {
+    const config = buildChatConfig(true);
+    assert.ok(typeof config.systemInstruction === 'string' && config.systemInstruction.length > 0);
+    assert.deepStrictEqual(config.tools, [{ googleSearch: {} }]);
+  });
+
+  await ok('buildChatConfig(false) は tools を含まない', () => {
+    const config = buildChatConfig(false);
+    assert.ok(!('tools' in config));
+  });
+
+  await ok('isGroundingError は tool/search/grounding を含む 400 だけ true', () => {
+    assert.strictEqual(isGroundingError({ status: 400, message: 'Tool use is not supported' }), true);
+    assert.strictEqual(isGroundingError({ status: 400, message: 'google_search grounding is unavailable' }), true);
+    assert.strictEqual(isGroundingError({ status: 400, message: 'Invalid JSON payload received' }), false);
+    assert.strictEqual(isGroundingError({ status: 429, message: 'tool quota exceeded' }), false);
+    assert.strictEqual(isGroundingError(null), false);
+    assert.strictEqual(isGroundingError(new Error('boom')), false);
+  });
+
+  await ok('groundingSourcesFooter はメタデータが無ければ空文字', () => {
+    assert.strictEqual(groundingSourcesFooter(null), '');
+    assert.strictEqual(groundingSourcesFooter({}), '');
+    assert.strictEqual(groundingSourcesFooter({ candidates: [{ groundingMetadata: {} }] }), '');
+  });
+
+  await ok('groundingSourcesFooter は重複を除いて最大3件を整形する', () => {
+    const response = {
+      candidates: [{
+        groundingMetadata: {
+          groundingChunks: [
+            { web: { uri: 'https://example.com/a', title: 'ページA' } },
+            { web: { uri: 'https://example.com/a', title: 'ページA（重複）' } },
+            { web: { uri: 'https://example.com/b', title: '[速報] ページB' } },
+            { web: { uri: 'https://example.com/c', title: 'ページC' } },
+            { web: { uri: 'https://example.com/d', title: 'ページD' } },
+            { maps: { uri: 'https://example.com/map' } }
+          ]
+        }
+      }]
+    };
+    const footer = groundingSourcesFooter(response);
+    assert.ok(footer.startsWith('\n\n🔎 参考\n'));
+    assert.ok(footer.includes('- [ページA](https://example.com/a)'));
+    assert.ok(footer.includes('- [速報 ページB](https://example.com/b)')); // 角括弧は除去される
+    assert.ok(footer.includes('- [ページC](https://example.com/c)'));
+    assert.ok(!footer.includes('example.com/d')); // 4件目は入らない
+    assert.ok(!footer.includes('example.com/map')); // web 以外は対象外
+  });
+
+  console.log(`\ntest-gemini-grounding: ${passed} 件すべて成功`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
