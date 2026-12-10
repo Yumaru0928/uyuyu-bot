@@ -38,7 +38,7 @@
             0,
             0,
             0,
-            0,
+            2,
             0,
             0
           ],
@@ -61,12 +61,13 @@
             0
           ]
         ],
-        "turn": 2,
+        "turn": 1,
         "players": {
           "1": {
             "id": "1258752271001452566",
             "displayName": "rau",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           },
           "2": {
             "id": "1176493634791669831",
@@ -77,19 +78,20 @@
         "ranked": true,
         "level": "normal",
         "events": [
-          "🔴 rau: **5列**"
+          "🟡 ぺーの: **5列**"
         ],
         "moves": [
           4,
           3,
+          4,
           4
         ],
         "lastMove": {
           "x": 4,
-          "y": 4
+          "y": 3
         },
-        "notifyMessageId": "1580402689907621909",
-        "updatedAt": 1796867763849
+        "notifyMessageId": "1580402769435558062",
+        "updatedAt": 1796867791438
       }
     }
   }
