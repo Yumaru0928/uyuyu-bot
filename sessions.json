@@ -147,8 +147,8 @@
             0,
             0,
             1,
-            0,
-            0,
+            2,
+            1,
             0,
             0
           ]
@@ -164,23 +164,26 @@
           "2": {
             "id": "1090608832629194792",
             "displayName": "1126",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           }
         },
         "ranked": true,
         "level": "normal",
         "events": [
-          "🔴 ぺーの: **3列**"
+          "🔴 ぺーの: **5列**"
         ],
         "moves": [
-          2
+          2,
+          3,
+          4
         ],
         "lastMove": {
-          "x": 2,
+          "x": 4,
           "y": 5
         },
-        "notifyMessageId": "1580418671698911334",
-        "updatedAt": 1796871574334
+        "notifyMessageId": "1580418717785792643",
+        "updatedAt": 1796871585291
       }
     }
   }
