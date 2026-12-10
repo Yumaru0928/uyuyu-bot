@@ -54,14 +54,14 @@
           [
             0,
             1,
-            0,
+            1,
             2,
             1,
             0,
             2
           ]
         ],
-        "turn": 1,
+        "turn": 2,
         "players": {
           "1": {
             "id": "1258752271001452566",
@@ -72,13 +72,14 @@
           "2": {
             "id": "1176493634791669831",
             "displayName": "ぺーの",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           }
         },
         "ranked": true,
         "level": "normal",
         "events": [
-          "🟡 ぺーの: **7列**"
+          "🔴 rau: **3列**"
         ],
         "moves": [
           4,
@@ -90,14 +91,15 @@
           1,
           3,
           1,
-          6
+          6,
+          2
         ],
         "lastMove": {
-          "x": 6,
+          "x": 2,
           "y": 5
         },
-        "notifyMessageId": "1580403161963827252",
-        "updatedAt": 1796867876393
+        "notifyMessageId": "1580403232587386913",
+        "updatedAt": 1796867899865
       }
     }
   }
