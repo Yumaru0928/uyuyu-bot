@@ -11,6 +11,7 @@ const {
     createCooldown
 } = require('../utils/gemini.js');
 const activity = require('../utils/activity-ring.js');
+const { detectPastedCommand } = require('../utils/command-hint.js');
 const { buildReplyMessages } = require('../utils/latex-render.js');
 const {
     QUESTION_HEADER,
@@ -233,6 +234,10 @@ module.exports = {
                 });
                 return;
             }
+
+            // コマンドの文面を貼っただけの発言は AI に送らない
+            // （使い方の案内は command-hint イベントが返す）
+            if (detectPastedCommand(text, new Set(message.client.commands?.keys() ?? []))) return;
 
             if (isCoolingDown(message.author.id)) {
                 await message.react('⏳').catch(() => { });
