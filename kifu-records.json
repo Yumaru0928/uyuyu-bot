@@ -2,6 +2,50 @@
   "version": 1,
   "records": [
     {
+      "id": "553786e6-d33a-43d6-9661-203b0b9ab0b0",
+      "code": "QSQ6E9",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1258752271001452566",
+          "name": "rau",
+          "bot": false
+        },
+        {
+          "id": "1176493634791669831",
+          "name": "ぺーの",
+          "bot": false
+        }
+      ],
+      "firstId": "1258752271001452566",
+      "winnerId": "1176493634791669831",
+      "reason": "four",
+      "moves": [
+        4,
+        3,
+        4,
+        4,
+        3,
+        3,
+        1,
+        3,
+        1,
+        6,
+        2,
+        2,
+        2,
+        6,
+        3,
+        6,
+        6,
+        5,
+        5,
+        5
+      ],
+      "level": null,
+      "createdAt": 1796868036769
+    },
+    {
       "id": "8c064254-3e05-45af-aa46-ea6a5e1c92f3",
       "code": "G5KF2X",
       "game": "shogi",
