@@ -46,7 +46,7 @@
             0,
             0,
             0,
-            0,
+            2,
             0,
             0,
             0
@@ -55,7 +55,7 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0,
             0
@@ -77,11 +77,20 @@
         },
         "ranked": false,
         "level": "normal",
-        "events": [],
-        "moves": [],
-        "lastMove": null,
+        "events": [
+          "🔴 1126: **4列**",
+          "🟡 うゆゆ: **4列**"
+        ],
+        "moves": [
+          3,
+          3
+        ],
+        "lastMove": {
+          "x": 3,
+          "y": 4
+        },
         "notifyMessageId": null,
-        "updatedAt": 1796871512523
+        "updatedAt": 1796871534232
       }
     }
   }
