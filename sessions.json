@@ -56,12 +56,12 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0
           ]
         ],
-        "turn": 1,
+        "turn": 2,
         "players": {
           "1": {
             "id": "1258752271001452566",
@@ -76,11 +76,18 @@
         },
         "ranked": true,
         "level": "normal",
-        "events": [],
-        "moves": [],
-        "lastMove": null,
-        "notifyMessageId": "1580402463037456506",
-        "updatedAt": 1796867709780
+        "events": [
+          "🔴 rau: **5列**"
+        ],
+        "moves": [
+          4
+        ],
+        "lastMove": {
+          "x": 4,
+          "y": 5
+        },
+        "notifyMessageId": "1580402578674548998",
+        "updatedAt": 1796867737346
       }
     }
   }
