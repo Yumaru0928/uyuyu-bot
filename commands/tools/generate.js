@@ -7,6 +7,7 @@ const {
 } = require("discord.js");
 const fs = require("node:fs");
 const path = require("node:path");
+const { describeGenerateError } = require("../../utils/generate-error");
 
 // config.json を安全に読み込む（存在しないRender環境などではスキップ）
 let config = {};
@@ -156,7 +157,7 @@ module.exports = {
             clearTimeout(slowTimer);
 
             console.error("Cloudflare Image Generate Error:", error);
-            await interaction.editReply("現在、画像生成APIの制限や混雑のため画像を生成できませんでした。設定ファイルの値やアカウントの状態を確認して再度お試しください。");
+            await interaction.editReply(describeGenerateError(error));
         }
     }
 };
