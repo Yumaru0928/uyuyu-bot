@@ -2,6 +2,50 @@
   "version": 1,
   "records": [
     {
+      "id": "60b559e4-63c1-4ac9-a32c-4a331601c3fd",
+      "code": "F8VMGA",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1090608832629194792",
+          "name": "1126",
+          "bot": false
+        },
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        }
+      ],
+      "firstId": "1090608832629194792",
+      "winnerId": "1556620719494930562",
+      "reason": "resign",
+      "moves": [
+        2,
+        3,
+        3,
+        4,
+        5,
+        4,
+        4,
+        3,
+        5,
+        3,
+        3,
+        4,
+        2,
+        2,
+        2,
+        4,
+        0,
+        3,
+        5,
+        5
+      ],
+      "level": "normal",
+      "createdAt": 1796872290551
+    },
+    {
       "id": "e11d6b54-97ec-499c-a0ff-e729862f0c9b",
       "code": "PMQP5C",
       "game": "connect4",
