@@ -1,26 +1,4 @@
 {
   "version": 1,
-  "challenges": {
-    "1580402038615834644": {
-      "gameId": "connect4",
-      "channelId": "1366014390876377088",
-      "challengerId": "1258752271001452566",
-      "opponentId": "1176493634791669831",
-      "players": {
-        "1": {
-          "id": "1258752271001452566",
-          "displayName": "rau",
-          "isAi": false
-        },
-        "2": {
-          "id": "1176493634791669831",
-          "displayName": "ぺーの",
-          "isAi": false
-        }
-      },
-      "level": "normal",
-      "guildId": "1176789146501664788",
-      "createdAt": 1796867609068
-    }
-  }
+  "challenges": {}
 }
