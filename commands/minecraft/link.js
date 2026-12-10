@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags, ApplicationIntegrationType, InteractionContextType } = require('discord.js');
 const { isConfigured, updateJson, setLinksCache } = require('../../utils/link-db');
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -16,7 +16,16 @@ module.exports = {
         .addStringOption(option =>
             option.setName('key')
                 .setDescription('ゲーム内の /link genkey で発行されたキー')
-                .setRequired(true)),
+                .setRequired(true))
+        .setIntegrationTypes([
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall
+        ])
+        .setContexts([
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel
+        ]),
 
     async execute(interaction) {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });

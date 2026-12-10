@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags, ApplicationIntegrationType, InteractionContextType } = require('discord.js');
 const { isConfigured, getLinks } = require('../../utils/link-db');
 const { getState, requestStart } = require('../../utils/agent-bridge');
 const { pingJava } = require('../../utils/mc-ping');
@@ -86,7 +86,16 @@ async function announceWhenReady(interaction) {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('start')
-        .setDescription('マイクラサーバーを起動します（アカウント紐づけ済みの人のみ）'),
+        .setDescription('マイクラサーバーを起動します（アカウント紐づけ済みの人のみ）')
+        .setIntegrationTypes([
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall
+        ])
+        .setContexts([
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel
+        ]),
 
     async execute(interaction) {
         // 最初は全員に見える形で応答を予約する（エラー時だけ replyError で本人限定に切り替える）
