@@ -2,6 +2,49 @@
   "version": 1,
   "records": [
     {
+      "id": "bf273dd6-6489-4d65-a10b-c0ffd1d42c18",
+      "code": "84HQ8R",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        },
+        {
+          "id": "1090608832629194792",
+          "name": "1126",
+          "bot": false
+        }
+      ],
+      "firstId": "1556620719494930562",
+      "winnerId": "1556620719494930562",
+      "reason": "four",
+      "moves": [
+        3,
+        3,
+        4,
+        2,
+        5,
+        6,
+        4,
+        4,
+        3,
+        5,
+        3,
+        6,
+        3,
+        3,
+        4,
+        6,
+        6,
+        6,
+        5
+      ],
+      "level": "normal",
+      "createdAt": 1796991419076
+    },
+    {
       "id": "aac62d33-d97f-4a27-81a5-b2c6fe4be335",
       "code": "BPHYNG",
       "game": "othello",
