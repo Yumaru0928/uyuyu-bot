@@ -2,6 +2,53 @@
   "version": 1,
   "records": [
     {
+      "id": "d9af3378-90ba-4536-be69-1bff663f478f",
+      "code": "9XG7G9",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        },
+        {
+          "id": "1090608832629194792",
+          "name": "1126",
+          "bot": false
+        }
+      ],
+      "firstId": "1556620719494930562",
+      "winnerId": "1556620719494930562",
+      "reason": "four",
+      "moves": [
+        3,
+        3,
+        4,
+        2,
+        5,
+        6,
+        4,
+        4,
+        3,
+        3,
+        5,
+        5,
+        5,
+        4,
+        3,
+        6,
+        4,
+        2,
+        5,
+        3,
+        2,
+        6,
+        2
+      ],
+      "level": "normal",
+      "createdAt": 1796991675597
+    },
+    {
       "id": "361efacc-c4a1-42a2-bbfd-06a6653649f3",
       "code": "JKVTZC",
       "game": "connect4",
