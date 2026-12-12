@@ -5,7 +5,10 @@
       "1581182653011591170": {
         "channelId": "1581171376570634301",
         "guildId": "1581162512911568980",
-        "moves": [],
+        "moves": [
+          "9g9f",
+          "1c1d"
+        ],
         "players": {
           "0": {
             "id": "1557701160734031884",
@@ -21,7 +24,7 @@
         "ranked": false,
         "level": "normal",
         "notifyMessageId": null,
-        "updatedAt": 1797053726673
+        "updatedAt": 1797053743505
       }
     }
   }
