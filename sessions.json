@@ -33,7 +33,9 @@
           "1i1h",
           "1f1g+",
           "1h1g",
-          "1a1g+"
+          "1a1g+",
+          "P*8f",
+          "L*8h"
         ],
         "players": {
           "0": {
@@ -50,7 +52,7 @@
         "ranked": false,
         "level": "normal",
         "notifyMessageId": null,
-        "updatedAt": 1797054441894
+        "updatedAt": 1797054784794
       }
     }
   }
