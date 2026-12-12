@@ -47,7 +47,9 @@
           "3g3f",
           "P*1h",
           "7e6f",
-          "8h9g"
+          "8h9g",
+          "6f1a+",
+          "2a3c"
         ],
         "players": {
           "0": {
@@ -64,7 +66,7 @@
         "ranked": false,
         "level": "normal",
         "notifyMessageId": null,
-        "updatedAt": 1797055046103
+        "updatedAt": 1797055082594
       }
     }
   }
