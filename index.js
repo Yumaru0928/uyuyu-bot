@@ -307,6 +307,7 @@ client.on('shardDisconnect', (event, id) => console.warn(`[Gateway] shard ${id} 
 client.on('shardReconnecting', id => console.warn(`[Gateway] shard ${id} reconnecting`));
 client.on('shardError', (error, id) => console.error(`[Gateway] shard ${id} error:`, error?.message || error));
 client.on('error', error => console.error('[Client Error]', error?.message || error));
+client.on('debug', info => { if (/gateway|identify|session|rate|429|connect/i.test(info)) console.log('[Gateway Debug]', info); });
 
 client.on('ready', () => {
     console.log(`${client.user.tag}でログインしました。`);
@@ -770,11 +771,28 @@ async function main() {
         await restoreConfigFromGitHub();
         await restoreAiMessagesFromGitHub();
         for (const store of gameStores) await restoreJsonStoreFromGitHub(store);
-        console.log('[Gateway] Discordへログインを試みます...');
-        await Promise.race([
-            client.login(token),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('ログインが60秒以内に完了しませんでした')), 60000)),
-        ]);
+        for (let attempt = 1; ; attempt++) {
+            try {
+                try {
+                    const res = await fetch('https://discord.com/api/v10/gateway/bot', { headers: { Authorization: `Bot ${token}` } });
+                    const body = await res.text();
+                    console.log(`[Gateway] /gateway/bot status=${res.status} body=${body.slice(0, 300)}`);
+                } catch (e) {
+                    console.error('[Gateway] /gateway/bot 取得失敗:', e?.message || e);
+                }
+                console.log(`[Gateway] Discordへログインを試みます... (${attempt}回目)`);
+                await Promise.race([
+                    client.login(token),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('ログインが60秒以内に完了しませんでした')), 60000)),
+                ]);
+                break;
+            } catch (error) {
+                console.error(`[Gateway] ログイン失敗 (${attempt}回目):`, error?.message || error);
+                try { await client.destroy(); } catch {}
+                console.log('[Gateway] 2分後に再試行します');
+                await new Promise(resolve => setTimeout(resolve, 120000));
+            }
+        }
         // コマンド登録はRESTのレート制限で長く待つことがあるため、ログイン後に非同期で実行する
         deployCommands().catch(error => console.error('コマンドの登録中にエラーが発生しました:', error));
     } catch (error) {
