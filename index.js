@@ -764,8 +764,9 @@ async function main() {
         await restoreConfigFromGitHub();
         await restoreAiMessagesFromGitHub();
         for (const store of gameStores) await restoreJsonStoreFromGitHub(store);
-        await deployCommands();
         await client.login(token);
+        // コマンド登録はRESTのレート制限で長く待つことがあるため、ログイン後に非同期で実行する
+        deployCommands().catch(error => console.error('コマンドの登録中にエラーが発生しました:', error));
     } catch (error) {
         console.error('起動時にエラーが発生しました:', error);
     }

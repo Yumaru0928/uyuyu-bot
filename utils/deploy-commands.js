@@ -51,7 +51,7 @@ async function deployCommands() {
         }
     }
 
-    const rest = new REST({ version: '10' }).setToken(token);
+    const rest = new REST({ version: '10', timeout: 30000 }).setToken(token);
 
     try {
         console.log(`${commands.length} 件のスラッシュコマンドを登録します...`);
