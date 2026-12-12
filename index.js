@@ -302,6 +302,12 @@ app.set('client', client);
 client.commands = new Collection();
 // 以降のコードはそのまま...
 
+client.on('shardReady', id => console.log(`[Gateway] shard ${id} ready`));
+client.on('shardDisconnect', (event, id) => console.warn(`[Gateway] shard ${id} disconnect code=${event?.code}`));
+client.on('shardReconnecting', id => console.warn(`[Gateway] shard ${id} reconnecting`));
+client.on('shardError', (error, id) => console.error(`[Gateway] shard ${id} error:`, error?.message || error));
+client.on('error', error => console.error('[Client Error]', error?.message || error));
+
 client.on('ready', () => {
     console.log(`${client.user.tag}でログインしました。`);
 
@@ -764,7 +770,11 @@ async function main() {
         await restoreConfigFromGitHub();
         await restoreAiMessagesFromGitHub();
         for (const store of gameStores) await restoreJsonStoreFromGitHub(store);
-        await client.login(token);
+        console.log('[Gateway] Discordへログインを試みます...');
+        await Promise.race([
+            client.login(token),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('ログインが60秒以内に完了しませんでした')), 60000)),
+        ]);
         // コマンド登録はRESTのレート制限で長く待つことがあるため、ログイン後に非同期で実行する
         deployCommands().catch(error => console.error('コマンドの登録中にエラーが発生しました:', error));
     } catch (error) {
