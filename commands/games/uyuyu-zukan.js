@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder, MessageFlags, ApplicationIntegrationType, InteractionContextType } = require('discord.js');
 const { GACHA_ALL } = require('../../utils/emojis.js');
 const gacha = require('../../utils/gacha.js');
 const collection = require('../../utils/gacha-collection.js');
@@ -15,7 +15,16 @@ module.exports = {
             .setName('emoji')
             .setDescription('詳細を見たい絵文字の名前（例：uyuyu_blur）。省略すると図鑑全体を表示')
             .setRequired(false)
-            .setAutocomplete(true)),
+            .setAutocomplete(true))
+        .setIntegrationTypes([
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall
+        ])
+        .setContexts([
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel
+        ]),
 
     // 絵文字名の入力補完（名前の一部でも候補を出す）
     async autocomplete(interaction) {

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, AttachmentBuilder, EmbedBuilder, ApplicationIntegrationType, InteractionContextType } = require('discord.js');
 const { GACHA_ALL } = require('../../utils/emojis.js');
 const gacha = require('../../utils/gacha.js');
 const collection = require('../../utils/gacha-collection.js');
@@ -10,7 +10,16 @@ module.exports = {
     // 必須 1: スラッシュコマンドの定義情報
     data: new SlashCommandBuilder()
         .setName('uyuyu-gacha')
-        .setDescription('うゆゆ絵文字ガチャを10連引きます（図鑑に記録されます）'),
+        .setDescription('うゆゆ絵文字ガチャを10連引きます（図鑑に記録されます）')
+        .setIntegrationTypes([
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall
+        ])
+        .setContexts([
+            InteractionContextType.Guild,
+            InteractionContextType.BotDM,
+            InteractionContextType.PrivateChannel
+        ]),
 
     // 必須 2: コマンド実行時の処理
     async execute(interaction) {
