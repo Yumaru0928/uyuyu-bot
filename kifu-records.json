@@ -2,6 +2,29 @@
   "version": 1,
   "records": [
     {
+      "id": "d3715c83-f5c7-473e-909d-0f66629e5c8b",
+      "code": "PZTHB3",
+      "game": "shogi",
+      "players": [
+        {
+          "id": "1557701160734031884",
+          "name": "水依檻",
+          "bot": false
+        },
+        {
+          "id": "699823803924086794",
+          "name": "唯香 -ゆいか-",
+          "bot": true
+        }
+      ],
+      "firstId": "1557701160734031884",
+      "winnerId": "699823803924086794",
+      "reason": "resign",
+      "moves": [],
+      "level": "normal",
+      "createdAt": 1797318982813
+    },
+    {
       "id": "77f1ddfc-5665-4e87-af2b-30731de30979",
       "code": "BCGAY3",
       "game": "shogi",
