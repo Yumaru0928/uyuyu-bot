@@ -2,6 +2,55 @@
   "version": 1,
   "records": [
     {
+      "id": "e0d557c7-cfeb-4a38-ab41-c020be070ac3",
+      "code": "DF6WDY",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        },
+        {
+          "id": "1557701160734031884",
+          "name": "水依檻",
+          "bot": false
+        }
+      ],
+      "firstId": "1556620719494930562",
+      "winnerId": "1556620719494930562",
+      "reason": "four",
+      "moves": [
+        3,
+        0,
+        4,
+        5,
+        2,
+        1,
+        3,
+        2,
+        3,
+        3,
+        2,
+        4,
+        4,
+        4,
+        2,
+        2,
+        3,
+        3,
+        0,
+        0,
+        4,
+        4,
+        2,
+        1,
+        1
+      ],
+      "level": "normal",
+      "createdAt": 1797327948580
+    },
+    {
       "id": "870e762d-9476-4fd4-8abe-76ef521ac255",
       "code": "YDC9Y7",
       "game": "connect4",
