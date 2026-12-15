@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "panels": {}
+  "panels": {
+    "757b122b": {
+      "guildId": "1581162512911568980",
+      "name": "水の中",
+      "title": "水の中",
+      "description": null,
+      "style": "button",
+      "channelId": null,
+      "messageId": null,
+      "items": [],
+      "createdBy": "1557701160734031884",
+      "updatedAt": 1797319054772
+    }
+  }
 }
