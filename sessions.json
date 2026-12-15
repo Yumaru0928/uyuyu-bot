@@ -46,16 +46,16 @@
             0,
             0,
             0,
-            0,
+            2,
             0,
             0,
             0
           ],
           [
+            1,
             0,
-            0,
-            0,
-            0,
+            1,
+            2,
             0,
             0,
             0
@@ -76,11 +76,22 @@
         },
         "ranked": false,
         "level": "normal",
-        "events": [],
-        "moves": [],
-        "lastMove": null,
+        "events": [
+          "🔴 水依檻: **1列**",
+          "🟡 うゆゆ: **4列**"
+        ],
+        "moves": [
+          2,
+          3,
+          0,
+          3
+        ],
+        "lastMove": {
+          "x": 3,
+          "y": 4
+        },
         "notifyMessageId": null,
-        "updatedAt": 1797327956403
+        "updatedAt": 1797327973961
       }
     }
   }
