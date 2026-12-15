@@ -822,16 +822,19 @@
     "1557701160734031884": {
       "items": {
         "uyuyu_hotcake": 1,
-        "uyuyu_tonakai": 1,
-        "uyuyu_crying": 1,
-        "uyuyu_fucking": 1,
+        "uyuyu_tonakai": 2,
+        "uyuyu_crying": 3,
+        "uyuyu_fucking": 3,
         "uyuyu_peace_sign": 1,
-        "uyuyu_crashed": 3,
+        "uyuyu_crashed": 4,
         "uyuyu_santa": 1,
-        "uyuyu_rainbow": 1
+        "uyuyu_rainbow": 1,
+        "uyuyu_WT": 2,
+        "uyuyu_sweating": 1,
+        "uyuyu_screw": 1
       },
-      "total": 10,
-      "updatedAt": 1797053289607
+      "total": 20,
+      "updatedAt": 1797318887197
     },
     "1120335456987512902": {
       "items": {
