@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "games": {}
+  "games": {
+    "shogi": {
+      "1582295169557078109": {
+        "channelId": "1581162513641513003",
+        "guildId": "1581162512911568980",
+        "moves": [],
+        "players": {
+          "0": {
+            "id": "1557701160734031884",
+            "displayName": "水依檻",
+            "isAi": false
+          },
+          "1": {
+            "id": "699823803924086794",
+            "displayName": "唯香 -ゆいか-",
+            "isAi": true
+          }
+        },
+        "ranked": false,
+        "level": "normal",
+        "notifyMessageId": null,
+        "updatedAt": 1797318969625
+      }
+    }
+  }
 }
