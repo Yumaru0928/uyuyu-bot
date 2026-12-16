@@ -2,6 +2,37 @@
   "version": 1,
   "records": [
     {
+      "id": "b98d4307-41ac-4ef3-b146-a2e23403401f",
+      "code": "ASXWXB",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "864802145487814656",
+          "name": "ちせい",
+          "bot": true
+        },
+        {
+          "id": "1557701160734031884",
+          "name": "水依檻",
+          "bot": false
+        }
+      ],
+      "firstId": "864802145487814656",
+      "winnerId": "864802145487814656",
+      "reason": "four",
+      "moves": [
+        3,
+        3,
+        4,
+        4,
+        2,
+        1,
+        5
+      ],
+      "level": "normal",
+      "createdAt": 1797408474700
+    },
+    {
       "id": "e26a5acf-e49b-4bbc-b697-b562b206c110",
       "code": "P6J7DP",
       "game": "connect4",
