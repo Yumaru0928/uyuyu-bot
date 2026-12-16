@@ -2,6 +2,38 @@
   "version": 1,
   "records": [
     {
+      "id": "d9bcc392-fd80-4124-b5ce-5b6e823b5a41",
+      "code": "ZBQFC8",
+      "game": "connect4",
+      "players": [
+        {
+          "id": "1556620719494930562",
+          "name": "うゆゆ",
+          "bot": true
+        },
+        {
+          "id": "1485283787792453683",
+          "name": "Rukale",
+          "bot": false
+        }
+      ],
+      "firstId": "1556620719494930562",
+      "winnerId": "1485283787792453683",
+      "reason": "four",
+      "moves": [
+        2,
+        6,
+        5,
+        6,
+        0,
+        6,
+        3,
+        6
+      ],
+      "level": "easy",
+      "createdAt": 1797426097050
+    },
+    {
       "id": "b98d4307-41ac-4ef3-b146-a2e23403401f",
       "code": "ASXWXB",
       "game": "connect4",
