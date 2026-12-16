@@ -45,8 +45,8 @@
           [
             0,
             0,
-            0,
-            0,
+            2,
+            2,
             0,
             0,
             0
@@ -54,8 +54,8 @@
           [
             0,
             0,
-            0,
-            0,
+            1,
+            1,
             0,
             0,
             0
@@ -76,11 +76,22 @@
         },
         "ranked": false,
         "level": "normal",
-        "events": [],
-        "moves": [],
-        "lastMove": null,
+        "events": [
+          "🔴 水依檻: **3列**",
+          "🟡 ちせい: **3列**"
+        ],
+        "moves": [
+          3,
+          3,
+          2,
+          2
+        ],
+        "lastMove": {
+          "x": 2,
+          "y": 4
+        },
         "notifyMessageId": null,
-        "updatedAt": 1797408379884
+        "updatedAt": 1797408396632
       }
     }
   }
