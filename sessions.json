@@ -92,7 +92,8 @@
           "1": {
             "id": "1324769685895385242",
             "displayName": "ビリつきヤード",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           },
           "2": {
             "id": "1556620719494930562",
@@ -105,7 +106,7 @@
         "events": [],
         "moves": [],
         "notifyMessageId": null,
-        "updatedAt": 1797490597383
+        "updatedAt": 1797490607397
       }
     }
   }
