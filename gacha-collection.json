@@ -839,10 +839,11 @@
         "uyuyu_blur": 1,
         "uyuyu_uhe": 4,
         "uyuyu": 5,
-        "uyuyu_dango": 1
+        "uyuyu_dango": 1,
+        "rolling_uyuyu": 1
       },
-      "total": 60,
-      "updatedAt": 1797496286423
+      "total": 61,
+      "updatedAt": 1797496354501
     },
     "1120335456987512902": {
       "items": {
