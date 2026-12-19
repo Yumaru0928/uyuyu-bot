@@ -30,6 +30,7 @@ const UYUYU_EMOJIS = [
     { name: 'uyuyu_screw', id: '1575335289755279360' },
     { name: 'uyuyu_blur', id: '1577177751276888206' },
     { name: 'uyuyu_wailing', id: '1577177859087138846' },
+    { name: 'uyuyu_rainbow_wt', id: '1583793213897052262' },
     { name: 'uyuyun', id: '1558816474267910154' }
 ];
 
@@ -69,6 +70,7 @@ const GACHA_POOL = [
     { ...byName('uyuyu_rainbow'), rarity: 'SR', flavor: '虹色グラデーションのうゆゆ。一粒でだいぶカラフル' },
     { ...byName('uyuyu_rainbow_abstracted'), rarity: 'SR', flavor: '虹色が多角形に砕けたうゆゆ。キラキラしている' },
     { ...byName('uyuyu_wailing'), rarity: 'SR', flavor: '滝のような涙で号泣するうゆゆ。慰めると余計に泣く' },
+    { ...byName('uyuyu_rainbow_wt'), rarity: 'SR', flavor: '虹色にぐにゃぐにゃ揺れるうゆゆ。見ていると目が回る' },
     { ...byName('uyuyu_peace_sign'), rarity: 'R', flavor: 'ピースがキマってるうゆゆ。写真写りは上々' },
     { ...byName('uyuyu_hotcake'), rarity: 'R', flavor: 'ホットケーキになったうゆゆ。シロップとバターのせ' },
     { ...byName('uyuyu_makeup'), rarity: 'R', flavor: 'まつげバサバサ、チークも入れたおめかしうゆゆ' },
