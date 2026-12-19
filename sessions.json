@@ -27,7 +27,8 @@
           "8i7g",
           "8b8d",
           "2c2b",
-          "4b3c"
+          "4b3c",
+          "2e2c+"
         ],
         "players": {
           "0": {
@@ -43,8 +44,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583789963244343419",
-        "updatedAt": 1797675352805
+        "notifyMessageId": "1583790168601665697",
+        "updatedAt": 1797675401814
       }
     }
   }
