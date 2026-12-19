@@ -47,7 +47,8 @@
           "0": {
             "id": "1573921364396482684",
             "displayName": "僕は白うおw代表の障害‼️種村けんご‼️",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           },
           "1": {
             "id": "1414096059424313419",
@@ -58,7 +59,7 @@
         "ranked": true,
         "level": "normal",
         "notifyMessageId": "1583793996336205877",
-        "updatedAt": 1797676314744
+        "updatedAt": 1797676334192
       }
     }
   }
