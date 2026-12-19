@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "games": {}
+  "games": {
+    "shogi": {
+      "1583786134515884104": {
+        "channelId": "1552945868980625482",
+        "guildId": "1552945868490014730",
+        "moves": [],
+        "players": {
+          "0": {
+            "id": "1573921364396482684",
+            "displayName": "僕は白うおw代表の障害‼️種村けんご‼️",
+            "isAi": false
+          },
+          "1": {
+            "id": "1414096059424313419",
+            "displayName": "Damdam@かなハム洪水",
+            "isAi": false
+          }
+        },
+        "ranked": true,
+        "level": "normal",
+        "notifyMessageId": "1583786156687102036",
+        "updatedAt": 1797674445357
+      }
+    }
+  }
 }
