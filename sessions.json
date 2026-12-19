@@ -41,7 +41,8 @@
           "4e3c+",
           "4d3c",
           "7g8e",
-          "3c8h+"
+          "3c8h+",
+          "S*8i"
         ],
         "players": {
           "0": {
@@ -58,8 +59,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583794366282080317",
-        "updatedAt": 1797676402661
+        "notifyMessageId": "1583794458783125607",
+        "updatedAt": 1797676424743
       }
     }
   }
