@@ -92,7 +92,8 @@
           "7f3f",
           "2i3i",
           "2g3i+",
-          "4h3i"
+          "4h3i",
+          "L*2d"
         ],
         "players": {
           "0": {
@@ -109,8 +110,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583809538166095923",
-        "updatedAt": 1797680019817
+        "notifyMessageId": "1583809791694999644",
+        "updatedAt": 1797680080239
       }
     }
   }
