@@ -52,7 +52,7 @@
             0
           ],
           [
-            0,
+            1,
             0,
             0,
             0,
@@ -61,7 +61,7 @@
             0
           ]
         ],
-        "turn": 1,
+        "turn": 2,
         "players": {
           "1": {
             "id": "1414096059424313419",
@@ -76,11 +76,18 @@
         },
         "ranked": true,
         "level": "normal",
-        "events": [],
-        "moves": [],
-        "lastMove": null,
-        "notifyMessageId": "1583784537933221899",
-        "updatedAt": 1797674059346
+        "events": [
+          "🔴 Damdam@かなハム洪水: **1列**"
+        ],
+        "moves": [
+          0
+        ],
+        "lastMove": {
+          "x": 0,
+          "y": 5
+        },
+        "notifyMessageId": "1583784601372069889",
+        "updatedAt": 1797674074525
       }
     }
   }
