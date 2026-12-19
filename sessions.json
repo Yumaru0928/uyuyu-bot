@@ -97,7 +97,8 @@
           "R*2b",
           "4a4b",
           "N*4e",
-          "G*2h"
+          "G*2h",
+          "3i4h"
         ],
         "players": {
           "0": {
@@ -114,8 +115,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583810813108559914",
-        "updatedAt": 1797680323856
+        "notifyMessageId": "1583810874710433847",
+        "updatedAt": 1797680338520
       }
     }
   }
