@@ -101,7 +101,8 @@
           "3i4h",
           "2c3e",
           "S*5c",
-          "5b6a"
+          "5b6a",
+          "2b4b+"
         ],
         "players": {
           "0": {
@@ -118,8 +119,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583811748748857458",
-        "updatedAt": 1797680546960
+        "notifyMessageId": "1583811958400884871",
+        "updatedAt": 1797680596974
       }
     }
   }
