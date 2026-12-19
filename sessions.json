@@ -8,7 +8,8 @@
         "moves": [
           "2g2f",
           "3c3d",
-          "2f2e"
+          "2f2e",
+          "2a3c"
         ],
         "players": {
           "0": {
@@ -24,8 +25,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583786704672784525",
-        "updatedAt": 1797674575848
+        "notifyMessageId": "1583786842501816421",
+        "updatedAt": 1797674608747
       }
     }
   }
