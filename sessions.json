@@ -62,7 +62,8 @@
           "S*4b",
           "3c2d",
           "B*3c",
-          "2d3c"
+          "2d3c",
+          "4b3c"
         ],
         "players": {
           "0": {
@@ -79,8 +80,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583799226146496564",
-        "updatedAt": 1797677561224
+        "notifyMessageId": "1583799288629039105",
+        "updatedAt": 1797677576170
       }
     }
   }
