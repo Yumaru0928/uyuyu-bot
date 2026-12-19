@@ -6,7 +6,8 @@
         "channelId": "1552945868980625482",
         "guildId": "1552945868490014730",
         "moves": [
-          "2g2f"
+          "2g2f",
+          "3c3d"
         ],
         "players": {
           "0": {
@@ -22,8 +23,8 @@
         },
         "ranked": true,
         "level": "normal",
-        "notifyMessageId": "1583786358483189911",
-        "updatedAt": 1797674493400
+        "notifyMessageId": "1583786565501583524",
+        "updatedAt": 1797674542882
       }
     }
   }
