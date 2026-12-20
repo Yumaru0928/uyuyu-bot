@@ -93,5 +93,13 @@
         "roleId": null
       }
     ]
+  },
+  "333949691962195969": {
+    "honeypot": {
+      "punishment": "kick",
+      "autoDelete": true,
+      "logChannel": null,
+      "honeypotChannel": "787720264342437889"
+    }
   }
 }
