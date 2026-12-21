@@ -11,9 +11,34 @@ const {
 // 設定
 // ---------------------------------------------------------------
 const excludeConfig = require('./mirror-exclude.js'); // 監視除外リスト
+const activity = require('./activity-ring.js'); // 直近の活動記録（メモリ急増ダンプ用）
 const getTargetChannelId = () => process.env.TARGET_CHANNEL_ID || '1569502078110408775';
 const MAX_TRACKED = 5000;          // 編集・リアクション反映のために覚えておく転送メッセージ数
 const REACTION_DEBOUNCE_MS = 1500; // リアクション連打をまとめて反映する待ち時間
+const ATTACH_LOG_THRESHOLD_BYTES = 10 * 1024 * 1024; // 添付合計がこれを超えたら明示ログを出す（OOM原因確定用）
+
+/**
+ * 転送する添付の合計サイズを活動記録に残す（OOM原因確定用の監視のみ、挙動は変えない）。
+ * 転送メッセージ（messageSnapshots）の添付も含める。本文・ユーザー名は記録しない。
+ * @param {'mirror'|'relay'} kind
+ */
+function recordAttachmentActivity(kind, message) {
+    const attachments = [...(message.attachments?.values() ?? [])];
+    for (const snap of message.messageSnapshots?.values() ?? []) {
+        attachments.push(...(snap.attachments?.values() ?? []));
+    }
+    if (!attachments.length) return;
+    const totalBytes = attachments.reduce((sum, a) => sum + (a.size ?? 0), 0);
+    const totalMb = (totalBytes / 1024 / 1024).toFixed(1);
+    activity.record(`${kind}:attach ${totalMb}MB x${attachments.length}`);
+    if (totalBytes > ATTACH_LOG_THRESHOLD_BYTES) {
+        const maxMb = (Math.max(...attachments.map((a) => a.size ?? 0)) / 1024 / 1024).toFixed(1);
+        console.log(
+            `[MirrorAttach] ${kind} total=${totalMb}MB count=${attachments.length} max=${maxMb}MB ` +
+            `guild=${message.guildId ?? 'DM'} channel=${message.channelId ?? '-'} message=${message.id ?? '-'}`,
+        );
+    }
+}
 
 // ---------------------------------------------------------------
 // キャッシュ / ロック
@@ -333,6 +358,7 @@ async function relayFromThread(message) {
     // DM以外のスレッドでは、返信のときだけ中継する
     if (!dmMatch && !replyToId) return true;
 
+    recordAttachmentActivity('relay', message);
     const files = [...message.attachments.values()].map(
         (a) => new AttachmentBuilder(a.url, { name: a.name, description: a.description ?? undefined }),
     );
@@ -718,6 +744,7 @@ async function sendAsUser(message, targetChannel, contentToSend, options = {}) {
 function mirrorMessage(message) {
     if (mirrors.has(message.id)) return Promise.resolve(null);
     if (inflight.has(message.id)) return inflight.get(message.id);
+    recordAttachmentActivity('mirror', message);
 
     const p = (async () => {
         // DMのチャンネルはPartialで届くことがあるので、相手の情報を取得しておく
