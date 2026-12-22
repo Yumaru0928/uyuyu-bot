@@ -39,6 +39,7 @@ const { UYUYU_EMOJIS } = require('./emojis.js');
 const botRarity = require('./mahjong-bot-rarity.js');
 const gachaCollection = require('./gacha-collection.js');
 const mahjongHistory = require('./mahjong-history-store.js');
+const activity = require('./activity-ring.js');
 
 const WS_PATH = '/play/mahjong/ws';
 const RECONNECT_GRACE_MS = 60_000;
@@ -60,6 +61,10 @@ function normalizeTimePreset(v) {
 }
 const MAX_ROOMS = 200;
 const MAX_PLAYERS = 3;
+// OOM対策: クライアント→サーバーは小さいJSONのみ（最大でもトークン・設定付きcreate）。
+// ws既定の100MiB/メッセージ・接続数無制限だと、ゲスト接続からメモリを圧迫できるため上限を付ける
+const MAX_PAYLOAD_BYTES = 64 * 1024;
+const MAX_CONNECTIONS = 64;
 const FINISHED_KEEP_MS = 10 * 60 * 1000;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const FALLBACK_BASE_URL = 'https://uyuyu-bot.onrender.com';
@@ -203,12 +208,22 @@ function inviteUrl(code) {
 }
 
 function attach(server, { verifyToken = null } = {}) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
+  let lastRejectRecordAt = 0;
 
   server.on('upgrade', (req, socket, head) => {
     let pathname = '';
     try { pathname = new URL(req.url, 'http://localhost').pathname; } catch { /* ignore */ }
     if (pathname !== WS_PATH) return;
+    if (wss.clients.size >= MAX_CONNECTIONS) {
+      if (Date.now() - lastRejectRecordAt > 60_000) {
+        lastRejectRecordAt = Date.now();
+        activity.record(`ws:mahjong reject-full n=${wss.clients.size}`);
+      }
+      socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
   });
 
@@ -675,6 +690,7 @@ function attach(server, { verifyToken = null } = {}) {
   }
 
   wss.on('connection', (ws) => {
+    activity.record(`ws:mahjong connect n=${wss.clients.size}`);
     ws.isAlive = true;
     ws.mahjong = null;
     ws.on('pong', () => { ws.isAlive = true; });
@@ -947,7 +963,9 @@ function attach(server, { verifyToken = null } = {}) {
       }
     });
 
-    ws.on('close', () => {
+    ws.on('close', (code) => {
+      // code 1009 は maxPayload 超過で ws が切った場合
+      activity.record(`ws:mahjong close code=${code}${code === 1009 ? ' oversize' : ''} n=${wss.clients.size}`);
       const ctx = seatOf(ws);
       if (!ctx) return;
       const { room, seat } = ctx;
@@ -989,7 +1007,11 @@ function attach(server, { verifyToken = null } = {}) {
       startGrace(room, seat);
     });
 
-    ws.on('error', (e) => console.error('[Mahjong] WebSocketエラー:', e.message));
+    ws.on('error', (e) => {
+      // maxPayload 超過は close コードが 1006 になることがあるため、error 側でも記録する
+      if (/max payload/i.test(e.message)) activity.record('ws:mahjong oversize-error');
+      console.error('[Mahjong] WebSocketエラー:', e.message);
+    });
   });
 
   const heartbeat = setInterval(() => {
@@ -1005,4 +1027,4 @@ function attach(server, { verifyToken = null } = {}) {
   return wss;
 }
 
-module.exports = { attach, WS_PATH, rooms, createRoom, inviteUrl, WAITING_TTL_MS, MAX_PLAYERS };
+module.exports = { attach, WS_PATH, rooms, createRoom, inviteUrl, WAITING_TTL_MS, MAX_PLAYERS, MAX_PAYLOAD_BYTES, MAX_CONNECTIONS };

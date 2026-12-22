@@ -9,6 +9,12 @@ const activity = require('./activity-ring.js');
 
 const AGENT_PATH = '/agent';
 const HEARTBEAT_TIMEOUT_MS = 90_000;
+// OOM対策: 受信は heartbeat / status / 実行結果のみ。コンソール出力（表示は1800文字まで）を
+// 含む command_result でも十分収まる大きさに抑える（ws既定は100MiB/メッセージ）。
+// 認証済みの自宅PC1台だけが相手で、同時接続は新しい接続が古い接続を破棄して実質1本に保つが、
+// 再接続の重なりを許しつつ暴走を止めるため、upgrade 時点でも上限を付ける
+const MAX_PAYLOAD_BYTES = 256 * 1024;
+const MAX_CONNECTIONS = 4;
 
 let agent = null;
 let state = 'offline'; // offline | stopped | starting | running
@@ -24,7 +30,8 @@ function attach(server) {
     if (!process.env.AGENT_TOKEN) {
         console.warn('[Agent Bridge] AGENT_TOKEN が未設定のため、自宅PCからの接続は受け付けません。');
     }
-    const wss = new WebSocketServer({ noServer: true });
+    const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
+    let lastRejectRecordAt = 0;
 
     server.on('upgrade', (req, socket, head) => {
         const url = new URL(req.url, 'http://localhost');
@@ -33,6 +40,15 @@ function attach(server) {
         const token = (req.headers['authorization'] || '').replace(/^Bearer /, '');
         if (!process.env.AGENT_TOKEN || !safeEqual(token, process.env.AGENT_TOKEN)) {
             socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+            socket.destroy();
+            return;
+        }
+        if (wss.clients.size >= MAX_CONNECTIONS) {
+            if (Date.now() - lastRejectRecordAt > 60_000) {
+                lastRejectRecordAt = Date.now();
+                activity.record(`bridge:reject-full n=${wss.clients.size}`);
+            }
+            socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
             socket.destroy();
             return;
         }
@@ -75,13 +91,19 @@ function attach(server) {
         });
         ws.on('close', (code, reason) => {
             if (agent === ws) {
+                // code 1009 は maxPayload 超過で ws が切った場合
+                activity.record(`bridge:disconnect code=${code}${code === 1009 ? ' oversize' : ''}`);
                 agent = null;
                 state = 'offline';
                 const upSec = Math.round((Date.now() - ws.connectedAt) / 1000);
                 console.log(`[Agent Bridge] 自宅PCが切断しました (code ${code}${reason?.length ? `, ${reason}` : ''}, 接続していた時間 ${upSec}秒)。`);
             }
         });
-        ws.on('error', (e) => console.error('[Agent Bridge] WebSocketエラー:', e.message));
+        ws.on('error', (e) => {
+            // maxPayload 超過は close コードが 1006 になることがあるため、error 側でも記録する
+            if (/max payload/i.test(e.message)) activity.record('bridge:oversize-error');
+            console.error('[Agent Bridge] WebSocketエラー:', e.message);
+        });
     });
 
     // 生存確認（Renderのプロキシのアイドル切断対策も兼ねる）
@@ -142,4 +164,4 @@ function requestCommand(command, timeoutMs = 15_000) {
     });
 }
 
-module.exports = { attach, getState, requestStart, requestCommand };
+module.exports = { attach, getState, requestStart, requestCommand, MAX_PAYLOAD_BYTES, MAX_CONNECTIONS };

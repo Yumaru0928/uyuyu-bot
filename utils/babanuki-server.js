@@ -58,6 +58,7 @@ const core = require('./babanuki-core.js');
 const records = require('./babanuki-records.js');
 const gachaCollection = require('./gacha-collection.js');
 const { baseUrl } = require('./notify/common.js');
+const activity = require('./activity-ring.js');
 
 const WS_PATH = '/play/babanuki/ws';
 const RECONNECT_GRACE_MS = 60_000;
@@ -65,6 +66,10 @@ const WAITING_TTL_MS = 10 * 60 * 1000; // Discord経由の待機ルームの有�
 const BOT_DELAY_MS = 900;
 const MAX_ROOMS = 200;
 const MAX_PLAYERS = 4;
+// OOM対策: クライアント→サーバーは小さいJSONのみ（最大でもトークン付きcreate/join）。
+// ws既定の100MiB/メッセージ・接続数無制限だと、ゲスト接続からメモリを圧迫できるため上限を付ける
+const MAX_PAYLOAD_BYTES = 64 * 1024;
+const MAX_CONNECTIONS = 64;
 const MIN_PLAYERS = 2;
 const FINISHED_KEEP_MS = 10 * 60 * 1000; // 終了したルームを掃除するまでの猶予
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 紛らわしい文字（I/L/O/0/1）は除く
@@ -180,12 +185,22 @@ function inviteUrl(code) {
 }
 
 function attach(server, { verifyToken = null } = {}) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
+  let lastRejectRecordAt = 0;
 
   server.on('upgrade', (req, socket, head) => {
     let pathname = '';
     try { pathname = new URL(req.url, 'http://localhost').pathname; } catch { /* 不正なURLは無視 */ }
     if (pathname !== WS_PATH) return; // 他の upgrade（/agent など）は触らない
+    if (wss.clients.size >= MAX_CONNECTIONS) {
+      if (Date.now() - lastRejectRecordAt > 60_000) {
+        lastRejectRecordAt = Date.now();
+        activity.record(`ws:babanuki reject-full n=${wss.clients.size}`);
+      }
+      socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
   });
 
@@ -446,6 +461,7 @@ function attach(server, { verifyToken = null } = {}) {
   }
 
   wss.on('connection', (ws) => {
+    activity.record(`ws:babanuki connect n=${wss.clients.size}`);
     ws.isAlive = true;
     ws.babanuki = null;
     ws.on('pong', () => { ws.isAlive = true; });
@@ -630,7 +646,9 @@ function attach(server, { verifyToken = null } = {}) {
       }
     });
 
-    ws.on('close', () => {
+    ws.on('close', (code) => {
+      // code 1009 は maxPayload 超過で ws が切った場合
+      activity.record(`ws:babanuki close code=${code}${code === 1009 ? ' oversize' : ''} n=${wss.clients.size}`);
       const ctx = seatOf(ws);
       if (!ctx) return;
       const { room, seat } = ctx;
@@ -667,7 +685,11 @@ function attach(server, { verifyToken = null } = {}) {
       startGrace(room, seat);
     });
 
-    ws.on('error', (e) => console.error('[Babanuki] WebSocketエラー:', e.message));
+    ws.on('error', (e) => {
+      // maxPayload 超過は close コードが 1006 になることがあるため、error 側でも記録する
+      if (/max payload/i.test(e.message)) activity.record('ws:babanuki oversize-error');
+      console.error('[Babanuki] WebSocketエラー:', e.message);
+    });
   });
 
   // 生存確認（プロキシのアイドル切断対策も兼ねる。agent-bridge と同じ流儀）
@@ -684,4 +706,4 @@ function attach(server, { verifyToken = null } = {}) {
   return wss;
 }
 
-module.exports = { attach, WS_PATH, rooms, createRoom, inviteUrl, WAITING_TTL_MS, MAX_PLAYERS };
+module.exports = { attach, WS_PATH, rooms, createRoom, inviteUrl, WAITING_TTL_MS, MAX_PLAYERS, MAX_PAYLOAD_BYTES, MAX_CONNECTIONS };
