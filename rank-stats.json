@@ -575,14 +575,10 @@
     },
     "1496058763386556529": {
       "messages": {},
-      "voiceSeconds": {},
-      "voiceSessions": {
-        "1492435896677564538": {
-          "channelId": "1584951803806617741",
-          "joinedAt": 1797952923581,
-          "peakHumans": 1
-        }
+      "voiceSeconds": {
+        "1492435896677564538": 1074
       },
+      "voiceSessions": {},
       "xp": {}
     }
   }
