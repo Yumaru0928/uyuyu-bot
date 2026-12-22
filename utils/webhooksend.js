@@ -16,6 +16,12 @@ const getTargetChannelId = () => process.env.TARGET_CHANNEL_ID || '1569502078110
 const MAX_TRACKED = 5000;          // 編集・リアクション反映のために覚えておく転送メッセージ数
 const REACTION_DEBOUNCE_MS = 1500; // リアクション連打をまとめて反映する待ち時間
 const ATTACH_LOG_THRESHOLD_BYTES = 10 * 1024 * 1024; // 添付合計がこれを超えたら明示ログを出す（OOM原因確定用）
+// 転送添付の上限（2026-12-22、343.3MBの単一添付でOOMした対策）。
+// discord.jsは送信時に添付URLをダウンロードしてバッファ化するため、
+// サイズ判定はダウンロード前に attachment.size で行い、超過分はURLリンクで転送する。
+const MAX_ATTACH_FILE_BYTES = 20 * 1024 * 1024;  // 1ファイル上限
+const MAX_ATTACH_TOTAL_BYTES = 20 * 1024 * 1024; // 1メッセージの添付合計上限
+const MAX_CONCURRENT_ATTACH_TRANSFERS = 2;       // 添付ダウンロードを伴う転送の同時実行上限
 
 /**
  * 転送する添付の合計サイズを活動記録に残す（OOM原因確定用の監視のみ、挙動は変えない）。
@@ -37,6 +43,76 @@ function recordAttachmentActivity(kind, message) {
             `[MirrorAttach] ${kind} total=${totalMb}MB count=${attachments.length} max=${maxMb}MB ` +
             `guild=${message.guildId ?? 'DM'} channel=${message.channelId ?? '-'} message=${message.id ?? '-'}`,
         );
+    }
+}
+
+/**
+ * 添付を「ファイルとして転送するもの」と「上限超過でURLリンクにするもの」に振り分ける。
+ * 判定はダウンロード前に attachment.size で行う（サイズ不明も安全側でリンクにする）。
+ * 合計上限に収まらない分だけをリンクにし、収まる小さい添付はそのまま転送する。
+ * @param {'mirror'|'relay'} kind
+ * @param {import('discord.js').Message} message ログ用のID参照のみに使う
+ * @param {{recordSkipped?: boolean}} [options] 上限で落とした分を活動記録・ログに残すか
+ */
+function createAttachmentPlan(kind, message, { recordSkipped = false } = {}) {
+    const files = [];
+    let acceptedBytes = 0;
+    let skippedBytes = 0;
+    let skippedCount = 0;
+
+    return {
+        files,
+        /** @param {import('discord.js').Collection<string, import('discord.js').Attachment>} collection
+         *  @param {string[]} linkLines リンク化した添付の行をここへ追加する */
+        add(collection, linkLines) {
+            if (!collection) return;
+            for (const a of collection.values()) {
+                const size = a.size;
+                if (
+                    typeof size === 'number' &&
+                    size <= MAX_ATTACH_FILE_BYTES &&
+                    acceptedBytes + size <= MAX_ATTACH_TOTAL_BYTES
+                ) {
+                    acceptedBytes += size;
+                    files.push(new AttachmentBuilder(a.url, { name: a.name, description: a.description ?? undefined }));
+                } else {
+                    skippedCount += 1;
+                    skippedBytes += typeof size === 'number' ? size : 0;
+                    linkLines.push(`-# 📎 サイズ上限のためリンクで転送: ${a.url}`);
+                }
+            }
+        },
+        /** 振り分け完了後に呼ぶ。上限で落とした分を記録する（本文・ユーザー名は記録しない） */
+        finish() {
+            if (!recordSkipped || !skippedCount) return;
+            const skippedMb = (skippedBytes / 1024 / 1024).toFixed(1);
+            activity.record(`${kind}:attach-skip ${skippedMb}MB x${skippedCount}`);
+            console.log(
+                `[MirrorAttach] ${kind} skipped=${skippedMb}MB count=${skippedCount} ` +
+                `guild=${message.guildId ?? 'DM'} channel=${message.channelId ?? '-'} message=${message.id ?? '-'}`,
+            );
+        },
+    };
+}
+
+// 添付ダウンロードを伴う転送の同時実行制限（並行ダウンロードで合計バッファが膨らむのを防ぐ）。
+// 上限に達している間は待ってから送る（転送自体は落とさない）。
+let activeAttachTransfers = 0;
+const attachTransferWaiters = [];
+
+async function withAttachmentSlot(fn) {
+    if (activeAttachTransfers >= MAX_CONCURRENT_ATTACH_TRANSFERS || attachTransferWaiters.length) {
+        await new Promise((resolve) => attachTransferWaiters.push(resolve));
+        // スロットは解放側から引き継がれるので activeAttachTransfers は増やさない
+    } else {
+        activeAttachTransfers += 1;
+    }
+    try {
+        return await fn();
+    } finally {
+        const next = attachTransferWaiters.shift();
+        if (next) next();
+        else activeAttachTransfers -= 1;
     }
 }
 
@@ -359,10 +435,12 @@ async function relayFromThread(message) {
     if (!dmMatch && !replyToId) return true;
 
     recordAttachmentActivity('relay', message);
-    const files = [...message.attachments.values()].map(
-        (a) => new AttachmentBuilder(a.url, { name: a.name, description: a.description ?? undefined }),
-    );
-    const texts = splitText(message.content ?? '');
+    const plan = createAttachmentPlan('relay', message, { recordSkipped: true });
+    const linkLines = [];
+    plan.add(message.attachments, linkLines);
+    plan.finish();
+    const files = plan.files;
+    const texts = splitText([message.content ?? '', ...linkLines].filter(Boolean).join('\n'));
     const fileChunks = chunk(files, 10);
     if (!texts.length && !fileChunks.length) return true;
 
@@ -399,25 +477,30 @@ async function relayFromThread(message) {
             if (!texts.length) payloads.push({ files: fileChunks[0], ...replyOptions });
             for (const f of fileChunks.slice(1)) payloads.push({ files: f });
 
-            for (const payload of payloads) {
-                markRelayPending(target.id);
-                let sent;
-                try {
-                    sent = await target.send(payload);
-                } catch (err) {
-                    if (!payload.files?.length) throw err;
-                    // 添付が大きすぎる等はURLリンクにして再送
+            const sendPayloads = async () => {
+                for (const payload of payloads) {
                     markRelayPending(target.id);
-                    const urls = payload.files.map((f) => f.attachment);
-                    sent = await target.send({
-                        reply: payload.reply,
-                        allowedMentions: payload.allowedMentions,
-                        content: [payload.content, ...urls].filter(Boolean).join('\n').slice(0, 2000),
-                    });
+                    let sent;
+                    try {
+                        sent = await target.send(payload);
+                    } catch (err) {
+                        if (!payload.files?.length) throw err;
+                        // 添付が大きすぎる等はURLリンクにして再送
+                        markRelayPending(target.id);
+                        const urls = payload.files.map((f) => f.attachment);
+                        sent = await target.send({
+                            reply: payload.reply,
+                            allowedMentions: payload.allowedMentions,
+                            content: [payload.content, ...urls].filter(Boolean).join('\n').slice(0, 2000),
+                        });
+                    }
+                    rememberRelayed(sent.id);
+                    sentIds.push(sent.id);
                 }
-                rememberRelayed(sent.id);
-                sentIds.push(sent.id);
-            }
+            };
+            // 添付ダウンロードを伴う中継は同時実行数を制限する
+            if (fileChunks.length) await withAttachmentSlot(sendPayloads);
+            else await sendPayloads();
             await message.react('✅').catch(() => { });
         } catch (err) {
             console.error('スレッドからの中継に失敗しました:', err.message);
@@ -431,6 +514,7 @@ async function relayFromThread(message) {
                 messageIds: sentIds,
                 textIds: sentIds.slice(0, texts.length), // 本文を持つメッセージ
                 content: message.content ?? '',
+                linkLines,
             });
             if (relays.size > MAX_TRACKED) relays.delete(relays.keys().next().value);
         }
@@ -458,7 +542,7 @@ async function syncRelayEdit(message) {
 
     try {
         const channel = await message.client.channels.fetch(entry.channelId);
-        const texts = splitText(newContent);
+        const texts = splitText([newContent, ...(entry.linkLines ?? [])].filter(Boolean).join('\n'));
 
         if (!texts.length && entry.textIds[0]) {
             // 本文を空にした（添付だけ残る）場合
@@ -507,17 +591,12 @@ async function syncRelayDelete(client, sourceId) {
 // ---------------------------------------------------------------
 // 送信内容の組み立て（コマンド実行者 / 返信 / 転送 / 添付 / スタンプ / Embed / 編集前 / リアクション）
 // ---------------------------------------------------------------
-async function buildParts(message, contentToSend, { previousContent, reactions } = {}) {
+async function buildParts(message, contentToSend, { previousContent, reactions, recordSkippedAttachments = false } = {}) {
     const lines = [];
-    const files = [];
     const embeds = [];
 
-    const addAttachments = (collection) => {
-        if (!collection) return;
-        for (const a of collection.values()) {
-            files.push(new AttachmentBuilder(a.url, { name: a.name, description: a.description ?? undefined }));
-        }
-    };
+    const plan = createAttachmentPlan('mirror', message, { recordSkipped: recordSkippedAttachments });
+    const addAttachments = (collection) => plan.add(collection, lines);
     const addRichEmbeds = (list) => {
         for (const e of list ?? []) {
             if (e.data?.type === 'rich') embeds.push(e.data);
@@ -600,9 +679,10 @@ async function buildParts(message, contentToSend, { previousContent, reactions }
         lines.push(`-# リアクション: ${text}`);
     }
 
+    plan.finish();
     return {
         texts: splitText(lines.join('\n')),
-        fileChunks: chunk(files, 10), // 1メッセージ最大10ファイル
+        fileChunks: chunk(plan.files, 10), // 1メッセージ最大10ファイル
         embeds: embeds.slice(0, 10),  // 1メッセージ最大10 Embed
     };
 }
@@ -647,7 +727,7 @@ async function sendAsUser(message, targetChannel, contentToSend, options = {}) {
     const threadKey = `${hookChannel.id}:${message.channel.id}`;
 
     // 2. 送信内容を組み立て
-    const { texts, fileChunks, embeds } = await buildParts(message, contentToSend);
+    const { texts, fileChunks, embeds } = await buildParts(message, contentToSend, { recordSkippedAttachments: true });
 
     const payloads = [];
     if (texts.length || fileChunks.length || embeds.length) {
@@ -668,8 +748,8 @@ async function sendAsUser(message, targetChannel, contentToSend, options = {}) {
     const username = sanitizeUsername(message.author.bot ? `${baseName} [BOT]` : baseName);
     const avatarURL = (message.member ?? message.author).displayAvatarURL({ size: 256 });
 
-    // 4. 送信（同じスレッド宛ては直列化）
-    const result = await withLock(threadKey, async () => {
+    // 4. 送信（同じスレッド宛ては直列化、添付ダウンロードを伴う転送は同時実行数も制限）
+    const sendAll = () => withLock(threadKey, async () => {
         let threadId = targetIsThread ? targetChannel.id : null;
 
         // フォーラム: 既存スレッドを探して再利用
@@ -715,6 +795,7 @@ async function sendAsUser(message, targetChannel, contentToSend, options = {}) {
         }
         return { threadId, sent };
     });
+    const result = fileChunks.length ? await withAttachmentSlot(sendAll) : await sendAll();
 
     // 5. 編集・リアクション反映のために記録
     rememberMirror(message.id, {
@@ -988,6 +1069,9 @@ async function handleRaw(client, packet) {
 }
 
 module.exports = {
+    createAttachmentPlan,
+    withAttachmentSlot,
+    attachmentLimits: { MAX_ATTACH_FILE_BYTES, MAX_ATTACH_TOTAL_BYTES, MAX_CONCURRENT_ATTACH_TRANSFERS },
     sendAsUser,
     mirrorMessage,
     shouldMirror,
