@@ -603,7 +603,13 @@
       "voiceSeconds": {
         "1278682202997002345": 902
       },
-      "voiceSessions": {},
+      "voiceSessions": {
+        "1278682202997002345": {
+          "channelId": "1583997026184724501",
+          "joinedAt": 1798105308635,
+          "peakHumans": 1
+        }
+      },
       "xp": {}
     }
   }
