@@ -15,6 +15,8 @@ const dm = (over = {}) => ({
     // 判定
     assert.strictEqual(shouldSignalDm(dm(), 'owner1'), true, '通常のDMは対象');
     assert.strictEqual(shouldSignalDm(dm({ author: { id: 'owner1', bot: false } }), 'owner1'), false, '所有者は対象外');
+    assert.strictEqual(shouldSignalDm(dm(), null), false, 'ownerIdがnullなら送らない（fail-closed）');
+    assert.strictEqual(shouldSignalDm(dm(), undefined), false, 'ownerIdがundefinedなら送らない（fail-closed）');
     assert.strictEqual(shouldSignalDm(dm({ author: { id: 'bot1', bot: true } }), 'owner1'), false, 'Botは対象外');
     assert.strictEqual(
         shouldSignalDm(dm({ guildId: 'g1', channel: { type: ChannelType.GuildText } }), 'owner1'),

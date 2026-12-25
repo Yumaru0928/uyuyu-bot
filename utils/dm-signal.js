@@ -8,10 +8,12 @@ const { ChannelType } = require('discord.js');
  * 合図を送るべきメッセージか判定する。
  * - DMチャンネルでの、人間の発言のみ
  * - Bot所有者本人の発言は対象外（巡回側でも無視している）
+ * - 所有者が特定できない場合は、所有者本人のDMで合図が出ないよう送らない側に倒す
  */
 function shouldSignalDm(message, ownerId) {
     if (!message || message.author?.bot) return false;
-    if (ownerId && message.author?.id === ownerId) return false;
+    if (!ownerId) return false;
+    if (message.author?.id === ownerId) return false;
     const type = message.channel?.type;
     if (type !== undefined && type !== null) return type === ChannelType.DM;
     // Partial等でtypeが取れない場合は、ギルドなし＋DM相手がいることで判定
