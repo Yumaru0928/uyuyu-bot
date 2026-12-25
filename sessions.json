@@ -92,7 +92,8 @@
           "1": {
             "id": "1502966420055523389",
             "displayName": "ゆゆ",
-            "isAi": false
+            "isAi": false,
+            "confirm": false
           },
           "2": {
             "id": "1556620719494930562",
@@ -221,7 +222,7 @@
           }
         ],
         "notifyMessageId": null,
-        "updatedAt": 1798164899640
+        "updatedAt": 1798164909922
       }
     }
   }
