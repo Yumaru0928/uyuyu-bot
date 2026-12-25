@@ -9,7 +9,8 @@ const {
     syncRelayEdit,
     isRelayEcho,
 } = require('../utils/webhooksend.js');
-const { trackInteractionUser, handleInstallsCommand } = require('../utils/installs.js');
+const { trackInteractionUser, handleInstallsCommand, getOwnerId } = require('../utils/installs.js');
+const { shouldSignalDm, notifyDmSignal } = require('../utils/dm-signal.js');
 const { handleDmOwnerCommand, handleDmallAtCommand } = require('../utils/owner-dm.js');
 const { handleAuditLogCommand } = require('../utils/audit-log.js');
 
@@ -66,7 +67,11 @@ module.exports = {
                 await relayFromThread(message);    // 転送先スレッドでの発言 → DM / 元チャンネルへの返信として送信
                 if (isRelayEcho(message)) return;  // 中継したメッセージが再転送されるのを防ぐ
                 if (!shouldMirror(message)) return;
-                await mirrorMessage(message);
+                const mirrored = await mirrorMessage(message);
+                // DM窓口の新着合図（通知駆動化）。転送できたDMだけ、本文なしで知らせる
+                if (mirrored && shouldSignalDm(message, await getOwnerId(message.client).catch(() => null))) {
+                    await notifyDmSignal(message, mirrored.threadId);
+                }
             }),
         );
 
