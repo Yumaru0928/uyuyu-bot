@@ -708,14 +708,14 @@
         "uyuyu_crashed": 20,
         "uyuyu_santa": 7,
         "uyuyu_sleeping": 7,
-        "uyuyu_sweating": 19,
+        "uyuyu_sweating": 20,
         "uyuyu_tonakai": 4,
-        "uyuyu_uhe": 33,
-        "uyuyu_rainbow_abstracted": 2,
-        "uyuyu": 24,
-        "uyuyu_fucking": 20,
+        "uyuyu_uhe": 35,
+        "uyuyu_rainbow_abstracted": 3,
+        "uyuyu": 25,
+        "uyuyu_fucking": 22,
         "uyuyu_gliched": 4,
-        "uyuyu_crying": 21,
+        "uyuyu_crying": 23,
         "uyuyu_golden": 1,
         "uyuyu_wailing": 7,
         "uyuyu_WT": 2,
@@ -728,10 +728,11 @@
         "uyuyun": 2,
         "uyuyu_abstracted": 2,
         "uyuyu_rainbow": 1,
-        "uyuyu_space": 1
+        "uyuyu_space": 1,
+        "uyuyu_null": 1
       },
-      "total": 190,
-      "updatedAt": 1798009256086
+      "total": 200,
+      "updatedAt": 1798251228619
     },
     "1355476726532145303": {
       "items": {
