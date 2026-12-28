@@ -710,3 +710,48 @@ h2 {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
 }
+
+/* ==== デザイン校正（2026-12-29）====
+   eyebrow の大文字トラッキングを落とし、署名は蛍光マーカーの .hl に一本化。
+   動きは入場と手応えだけ、transform/opacity のみ。 */
+::selection { background: var(--mark); }
+.eyebrow {
+    text-transform: none;
+    letter-spacing: .04em;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+.eyebrow::before {
+    content: "";
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.btn { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent); }
+.btn:active, .copy:active { transform: scale(.97); }
+.nav a.join { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent); }
+.cmd { transition: background-color .18s ease; }
+.chip { transition: border-color .18s ease; }
+@media (hover: hover) {
+    .cmd:hover { background: var(--surface); }
+    .chip:hover { border-color: var(--accent); }
+    .card:hover, .emoji-card:hover { transform: translateY(-2px); }
+}
+.card, .emoji-card {
+    transition: transform .18s cubic-bezier(.22,1,.36,1), border-color .18s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .hero > * { animation: hero-in .5s cubic-bezier(.22,1,.36,1) both; }
+    .hero > :nth-child(2) { animation-delay: .05s; }
+    .hero > :nth-child(3) { animation-delay: .1s; }
+    .hero > :nth-child(4) { animation-delay: .15s; }
+    .hero > :nth-child(n+5) { animation-delay: .2s; }
+    @keyframes hero-in {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: none; }
+    }
+    .brand-logo { transition: transform .3s cubic-bezier(.22,1,.36,1); }
+    .brand:hover .brand-logo { transform: rotate(-8deg) scale(1.06); }
+}
