@@ -1,8 +1,8 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 // 荒らし・フリーズ防止の上限
-const MAX_DICE = 100;   // 一度に振れる個数
-const MAX_SIDES = 1000; // サイコロの面数
+const MAX_DICE = 10000;   // 一度に振れる個数
+const MAX_SIDES = 10000; // サイコロの面数
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -17,7 +17,7 @@ module.exports = {
         const dices = interaction.options.getString('dices').trim().toLowerCase();
 
         // 先に形式を検証する（検証前に個数を使ってループしない）
-        const match = dices.match(/^(\d{1,4})d(\d{1,6})$/);
+        const match = dices.match(/^(\d{1,5})d(\d{1,5})$/);
         if (!match) {
             await interaction.reply({
                 content: '正しい形式でサイコロを指定してください。例: 1d6, 2d10, 3d20',
@@ -36,26 +36,20 @@ module.exports = {
             return;
         }
 
-        const results = [];
+        // 表示分だけ保持し、合計は数えるだけ（個数が多くてもメモリを食わない）
+        const shown = [];
+        let shownLength = 0;
         let total = 0;
         for (let i = 0; i < count; i++) {
             const roll = Math.floor(Math.random() * sides) + 1;
-            results.push(roll);
             total += roll;
-        }
-
-        // Embed のフィールドは 1024 文字まで。収まらない分は省略する
-        let rolls = results.join(', ');
-        if (rolls.length > 1000) {
-            let shown = 0;
-            let length = 0;
-            for (const r of results) {
-                length += String(r).length + 2;
-                if (length > 950) break;
-                shown++;
+            if (shownLength < 950) {
+                shown.push(roll);
+                shownLength += String(roll).length + 2;
             }
-            rolls = `${results.slice(0, shown).join(', ')} …ほか ${results.length - shown} 個`;
         }
+        let rolls = shown.join(', ');
+        if (shown.length < count) rolls += ` …ほか ${count - shown.length} 個`;
 
         const embed = new EmbedBuilder()
             .setColor('#0099ff')
