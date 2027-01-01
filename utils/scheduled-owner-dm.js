@@ -157,6 +157,7 @@ function buildBroadcastEmbed(body) {
 
 async function fireEntry(client, entry) {
   const results = [];
+  const seenOwners = new Set();
   for (const guildId of entry.guildIds) {
     let guild = client.guilds.cache.get(guildId) || null;
     if (!guild) {
@@ -166,6 +167,11 @@ async function fireEntry(client, entry) {
       results.push({ guildId, name: guildId, ok: false });
       continue;
     }
+    if (seenOwners.has(guild.ownerId)) {
+      results.push({ guildId, name: guild.name, ok: true, duplicate: true });
+      continue;
+    }
+    seenOwners.add(guild.ownerId);
     try {
       const owner = await client.users.fetch(guild.ownerId);
       await owner.send({ embeds: [buildBroadcastEmbed(entry.body)] });
@@ -175,9 +181,10 @@ async function fireEntry(client, entry) {
     }
   }
 
-  const okCount = results.filter((r) => r.ok).length;
-  const lines = results.map((r) => `${r.ok ? '✓' : '✗'} ${r.name}`);
-  const summary = `📢 予約していた一斉DMを送ったよ（成功 ${okCount}／${results.length} 件）\n${lines.join('\n')}`;
+  const okCount = results.filter((r) => r.ok && !r.duplicate).length;
+  const dupCount = results.filter((r) => r.duplicate).length;
+  const lines = results.map((r) => (r.duplicate ? `↷ ${r.name}（同一所有者のため省略）` : `${r.ok ? '✓' : '✗'} ${r.name}`));
+  const summary = `📢 予約していた一斉DMを送ったよ（成功 ${okCount}／${results.length - dupCount} 件${dupCount ? `、重複省略 ${dupCount} 件` : ''}）\n${lines.join('\n')}`;
   try {
     const channel = await client.channels.fetch(entry.channelId);
     if (channel) await channel.send(summary.slice(0, MAX_BODY_LENGTH));

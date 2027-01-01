@@ -145,6 +145,7 @@ const BODY = '# お知らせ\n本文です。';
         fetch: async (id) => ({
           g1: { id: 'g1', name: 'サーバー1', ownerId: 'u1' },
           g2: { id: 'g2', name: 'サーバー2', ownerId: 'u2' },
+          g3: { id: 'g3', name: 'サーバー3', ownerId: 'u1' },
         }[id]),
       },
       users: {
@@ -160,9 +161,10 @@ const BODY = '# お知らせ\n本文です。';
       },
     };
     const results = await scheduled.fireEntry(client, {
-      id: 'e1', channelId: 'chan-1', body: BODY, fireAt: NOW, guildIds: ['g1', 'g2'], createdAt: NOW,
+      id: 'e1', channelId: 'chan-1', body: BODY, fireAt: NOW, guildIds: ['g1', 'g2', 'g3'], createdAt: NOW,
     });
-    assert.deepEqual(results.map((r) => r.ok), [true, false]);
+    assert.deepEqual(results.map((r) => r.ok), [true, false, true]);
+    assert.equal(results[2].duplicate, true);
     assert.equal(sent.length, 1);
     assert.equal(sent[0].body.embeds.length, 1);
     assert.equal(sent[0].body.embeds[0].data.title, 'お知らせ');
@@ -170,6 +172,7 @@ const BODY = '# お知らせ\n本文です。';
     assert.match(reports[0], /成功 1／2 件/);
     assert.match(reports[0], /✓ サーバー1/);
     assert.match(reports[0], /✗ サーバー2/);
+    assert.match(reports[0], /重複省略 1 件/);
   });
 
   console.log(`test-scheduled-dm: ${passed} 件すべて成功`);
