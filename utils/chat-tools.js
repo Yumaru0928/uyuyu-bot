@@ -166,7 +166,7 @@ async function getWeather(args) {
         console.info(`[chat-tools] Open-Meteo の予報に失敗したため wttr.in で代替します: ${error.message}`);
         const wttr = await fetchJson(
             `https://wttr.in/${geo.latitude},${geo.longitude}?format=j1`,
-            { headers: { 'User-Agent': 'uyuyu-bot weather tool (https://uyuyu-bot.onrender.com/)' } }
+            { headers: { 'User-Agent': 'uyuyu-bot weather tool (https://uyuyu.denblab.f5.si/)' } }
         );
         return {
             response: formatWttrResult(geo, wttr, day),

@@ -67,7 +67,7 @@ const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_CONNECTIONS = 64;
 const FINISHED_KEEP_MS = 10 * 60 * 1000;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const FALLBACK_BASE_URL = 'https://uyuyu-bot.onrender.com';
+const FALLBACK_BASE_URL = 'https://uyuyu.denblab.f5.si';
 
 const rooms = new Map();
 

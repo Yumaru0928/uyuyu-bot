@@ -66,7 +66,7 @@ function fakeGuild(id, joinedTimestamp, channel) {
     assert.strictEqual(data.title, '導入ありがとうございます！');
     assert.ok(data.description.includes('DMについて'));
     assert.ok(data.description.includes('サポート窓口'));
-    assert.ok(data.description.includes('https://uyuyu-bot.onrender.com/'));
+    assert.ok(data.description.includes('https://uyuyu.denblab.f5.si/'));
   });
 
   await ok('参加直後のサーバーへシステムチャンネルに投稿する', async () => {

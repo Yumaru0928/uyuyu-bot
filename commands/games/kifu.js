@@ -3,7 +3,7 @@ const kifuStore = require('../../utils/kifu-store');
 const mahjongHistory = require('../../utils/mahjong-history-store');
 const { GAMES } = require('../../utils/games');
 
-const BASE_URL = process.env.PUBLIC_BASE_URL || 'https://uyuyu-bot.onrender.com';
+const BASE_URL = process.env.PUBLIC_BASE_URL || 'https://uyuyu.denblab.f5.si';
 
 const REASON_LABEL = {
   checkmate: '詰み',

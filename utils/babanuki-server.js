@@ -73,7 +73,7 @@ const MAX_CONNECTIONS = 64;
 const MIN_PLAYERS = 2;
 const FINISHED_KEEP_MS = 10 * 60 * 1000; // 終了したルームを掃除するまでの猶予
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 紛らわしい文字（I/L/O/0/1）は除く
-const FALLBACK_BASE_URL = 'https://uyuyu-bot.onrender.com'; // commands/utility/info.js と同じ公式サイトURL
+const FALLBACK_BASE_URL = 'https://uyuyu.denblab.f5.si'; // commands/utility/info.js と同じ公式サイトURL
 
 const rooms = new Map(); // code -> room
 

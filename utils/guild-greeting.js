@@ -11,7 +11,7 @@
 
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 
-const SITE_URL = 'https://uyuyu-bot.onrender.com/';
+const SITE_URL = 'https://uyuyu.denblab.f5.si/';
 
 // 参加直後とみなす時間（この間に再起動があっても投稿は1回だけになるよう、
 // 投稿したサーバーはメモリ上で記録する）

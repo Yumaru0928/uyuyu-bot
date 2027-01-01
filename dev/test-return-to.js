@@ -30,16 +30,16 @@ assert.strictEqual(sanitizeReturnTo('/auth/discord?returnTo=/play/mahjong'), nul
 assert.strictEqual(sanitizeReturnTo('/' + 'a'.repeat(600)), null); // 長すぎる
 
 // --- returnToFromReferer ---
-const HOST = 'uyuyu-bot.onrender.com';
+const HOST = 'uyuyu.denblab.f5.si';
 assert.strictEqual(
-    returnToFromReferer('https://uyuyu-bot.onrender.com/play/mahjong?room=4S26FN', HOST),
+    returnToFromReferer('https://uyuyu.denblab.f5.si/play/mahjong?room=4S26FN', HOST),
     '/play/mahjong?room=4S26FN'
 );
-assert.strictEqual(returnToFromReferer('https://uyuyu-bot.onrender.com/', HOST), null); // トップは対象外
+assert.strictEqual(returnToFromReferer('https://uyuyu.denblab.f5.si/', HOST), null); // トップは対象外
 assert.strictEqual(returnToFromReferer('https://evil.example/play/mahjong', HOST), null); // 他ホスト
 assert.strictEqual(returnToFromReferer('not a url', HOST), null);
 assert.strictEqual(returnToFromReferer('', HOST), null);
 assert.strictEqual(returnToFromReferer(undefined, HOST), null);
-assert.strictEqual(returnToFromReferer('https://uyuyu-bot.onrender.com/play/mahjong', undefined), null);
+assert.strictEqual(returnToFromReferer('https://uyuyu.denblab.f5.si/play/mahjong', undefined), null);
 
 console.log('test-return-to: all passed');

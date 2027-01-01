@@ -48,11 +48,11 @@ module.exports = {
         const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setLabel('公式サイト')
-                .setURL('https://uyuyu-bot.onrender.com/')
+                .setURL('https://uyuyu.denblab.f5.si/')
                 .setStyle(ButtonStyle.Link),
             new ButtonBuilder()
                 .setLabel('ダッシュボード')
-                .setURL('https://uyuyu-bot.onrender.com/dashboard')
+                .setURL('https://uyuyu.denblab.f5.si/dashboard')
                 .setStyle(ButtonStyle.Link)
         );
 

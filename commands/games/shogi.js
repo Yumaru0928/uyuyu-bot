@@ -433,7 +433,7 @@ function settle(game, outcome) {
       level: game.ranked ? null : game.level,
     });
     if (rec) {
-      const base = process.env.PUBLIC_BASE_URL || 'https://uyuyu-bot.onrender.com';
+      const base = process.env.PUBLIC_BASE_URL || 'https://uyuyu.denblab.f5.si';
       text += `\n📜 対戦履歴コード: **${rec.code}** ・ [対戦履歴を見る](${base}/play/kifu/${rec.code})`;
     }
   } catch (err) {
