@@ -75,7 +75,6 @@ const GACHA_POOL = [
     { ...byName('uyuyu_wailing'), rarity: 'SR', flavor: '滝のような涙で号泣するうゆゆ。慰めると余計に泣く' },
     { ...byName('uyuyu_rainbow_wt'), rarity: 'SR', flavor: '虹色にぐにゃぐにゃ揺れるうゆゆ。見ていると目が回る' },
     { ...byName('uyuyu_cool'), rarity: 'SR', flavor: 'サングラスでキメたうゆゆ。指差しまで決まっている' },
-    { ...byName('uyuyu_sheep'), rarity: 'SR', flavor: 'もこもこの羊毛に埋まったひつじうゆゆ。未年の主役' },
     { ...byName('uyuyu_peace_sign'), rarity: 'R', flavor: 'ピースがキマってるうゆゆ。写真写りは上々' },
     { ...byName('uyuyu_good'), rarity: 'R', flavor: 'いいね！と親指を立てるうゆゆ。だいたい何でも肯定してくれる' },
     { ...byName('uyuyu_hotcake'), rarity: 'R', flavor: 'ホットケーキになったうゆゆ。シロップとバターのせ' },
@@ -107,10 +106,11 @@ const GACHA_CONDITIONALS = [
     { ...NEWYEAR_UYUYU, rarity: 'SP', condition: 'newyear', hint: 'お正月なうゆゆ。年末年始にだけ姿を見せる', flavor: '鏡餅のてっぺん、みかんの上にいる極小うゆゆ' },
     { ...SETSUBUN_UYUYU, rarity: 'SP', condition: 'february', hint: '節分なうゆゆ。2月にだけ姿を見せる', flavor: '鬼の角が生えたうゆゆ。周りに豆が散らばっている' },
     { ...VALENTINE_UYUYU, rarity: 'SP', condition: 'february', hint: 'バレンタインなうゆゆ。2月にだけ姿を見せる', flavor: 'ハートのチョコを抱えたうゆゆ。あげるのか、もらったのか' },
+    { ...byName('uyuyu_sheep'), rarity: 'SP', condition: 'sheep-year', hint: '未年の間だけ姿を見せる、もこもこのひつじうゆゆ', flavor: 'もこもこの羊毛に埋まったひつじうゆゆ。未年の主役' },
     { ...SAKURA_UYUYU, rarity: 'SP', condition: 'sakura', hint: '桜なうゆゆ。3〜4月にだけ姿を見せる', flavor: '桜の花冠をのせたうゆゆ。花びらと一緒に春に現れる' },
 ];
 
-// 図鑑に並べる全種（通常プール27種＋条件枠9種 = 36種）
+// 図鑑に並べる全種（通常プール26種＋条件枠10種 = 36種）
 const GACHA_ALL = [...GACHA_POOL, ...GACHA_CONDITIONALS];
 
 module.exports = { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SETSUBUN_UYUYU, VALENTINE_UYUYU, SAKURA_UYUYU, SLOT_TRANSPARENT, SLOT_EXTRA, asText, GACHA_POOL, GACHA_CONDITIONALS, GACHA_ALL };

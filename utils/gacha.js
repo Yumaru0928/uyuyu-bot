@@ -61,6 +61,11 @@ function isSakuraSeasonJst(date = new Date()) {
   return month === 2 || month === 3;
 }
 
+/** 未年（2027年、JST）かどうか（uyuyu_sheep の干支判定） */
+function isSheepYearJst(date = new Date()) {
+  return toJst(date).getUTCFullYear() === 2027;
+}
+
 /** 年末年始（JST 12/29〜1/3）かどうか（uyuyu_newyear の季節判定） */
 function isNewYearJst(date = new Date()) {
   const j = toJst(date);
@@ -142,6 +147,7 @@ function buildPool({ date = new Date(), wonToday = false } = {}) {
     if (c.condition === 'newyear' && isNewYearJst(date)) pool.push({ ...c, weight: condWeight });
     if (c.condition === 'february' && isFebruaryJst(date)) pool.push({ ...c, weight: condWeight });
     if (c.condition === 'sakura' && isSakuraSeasonJst(date)) pool.push({ ...c, weight: condWeight });
+    if (c.condition === 'sheep-year' && isSheepYearJst(date)) pool.push({ ...c, weight: condWeight });
   }
   return pool;
 }
@@ -194,6 +200,7 @@ module.exports = {
   isNewYearJst,
   isFebruaryJst,
   isSakuraSeasonJst,
+  isSheepYearJst,
   isoWeekKey,
   getRestingNames,
   buildPool,
