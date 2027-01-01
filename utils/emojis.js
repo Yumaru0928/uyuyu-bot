@@ -33,6 +33,7 @@ const UYUYU_EMOJIS = [
     { name: 'uyuyu_rainbow_wt', id: '1583793213897052262' },
     { name: 'uyuyu_good', id: '1588123257926852738' },
     { name: 'uyuyu_cool', id: '1588123275089940614' },
+    { name: 'uyuyu_sheep', id: '1588375386939596901' },
     { name: 'uyuyun', id: '1558816474267910154' }
 ];
 
@@ -74,6 +75,7 @@ const GACHA_POOL = [
     { ...byName('uyuyu_wailing'), rarity: 'SR', flavor: '滝のような涙で号泣するうゆゆ。慰めると余計に泣く' },
     { ...byName('uyuyu_rainbow_wt'), rarity: 'SR', flavor: '虹色にぐにゃぐにゃ揺れるうゆゆ。見ていると目が回る' },
     { ...byName('uyuyu_cool'), rarity: 'SR', flavor: 'サングラスでキメたうゆゆ。指差しまで決まっている' },
+    { ...byName('uyuyu_sheep'), rarity: 'SR', flavor: 'もこもこの羊毛に埋まったひつじうゆゆ。未年の主役' },
     { ...byName('uyuyu_peace_sign'), rarity: 'R', flavor: 'ピースがキマってるうゆゆ。写真写りは上々' },
     { ...byName('uyuyu_good'), rarity: 'R', flavor: 'いいね！と親指を立てるうゆゆ。だいたい何でも肯定してくれる' },
     { ...byName('uyuyu_hotcake'), rarity: 'R', flavor: 'ホットケーキになったうゆゆ。シロップとバターのせ' },
@@ -108,7 +110,7 @@ const GACHA_CONDITIONALS = [
     { ...SAKURA_UYUYU, rarity: 'SP', condition: 'sakura', hint: '桜なうゆゆ。3〜4月にだけ姿を見せる', flavor: '桜の花冠をのせたうゆゆ。花びらと一緒に春に現れる' },
 ];
 
-// 図鑑に並べる全種（通常プール26種＋条件枠9種 = 35種）
+// 図鑑に並べる全種（通常プール27種＋条件枠9種 = 36種）
 const GACHA_ALL = [...GACHA_POOL, ...GACHA_CONDITIONALS];
 
 module.exports = { UYUYU_EMOJIS, ROLLING_UYUYU, SANTA_UYUYU, TONAKAI_UYUYU, NEWYEAR_UYUYU, SETSUBUN_UYUYU, VALENTINE_UYUYU, SAKURA_UYUYU, SLOT_TRANSPARENT, SLOT_EXTRA, asText, GACHA_POOL, GACHA_CONDITIONALS, GACHA_ALL };
