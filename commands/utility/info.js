@@ -37,6 +37,7 @@ module.exports = {
                 { name: '📊 参加サーバー数', value: `${guildCount} サーバー`, inline: true },
                 { name: '👥 総ユーザー数', value: `${userCount} 人`, inline: true },
                 { name: '⏱️ 稼働時間', value: `${uptimeString}`, inline: false },
+                { name: '📩 お問い合わせ', value: 'BotへのDM、またはサポートサーバーからどうぞ（対応はDMで行います）', inline: false },
                 { name: '⚙️ 開発環境', value: `Node.js: \`${process.version}\`\ndiscord.js: \`v${djsVersion}\``, inline: true }
             )
             .setTimestamp()
@@ -49,6 +50,10 @@ module.exports = {
             new ButtonBuilder()
                 .setLabel('公式サイト')
                 .setURL('https://uyuyu.denblab.f5.si/')
+                .setStyle(ButtonStyle.Link),
+            new ButtonBuilder()
+                .setLabel('サポートサーバー')
+                .setURL('https://discord.gg/jdZMEndx8D')
                 .setStyle(ButtonStyle.Link),
             new ButtonBuilder()
                 .setLabel('ダッシュボード')
