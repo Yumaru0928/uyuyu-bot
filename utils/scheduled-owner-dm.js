@@ -12,6 +12,7 @@
 
 const path = require('node:path');
 const { createJsonStore } = require('./json-store');
+const { EmbedBuilder } = require('discord.js');
 
 const CHECK_INTERVAL_MS = 30 * 1000;
 const MAX_BODY_LENGTH = 2000;
@@ -133,6 +134,27 @@ function takeDueEntries(nowMs = Date.now()) {
 }
 
 /** 予約1件を発火する：対象サーバーの所有者へDMし、結果を予約チャンネルへ報告する */
+/**
+ * 本文を埋め込み（Embed）にする。先頭の「# 見出し」はタイトルに、
+ * 残りは説明文に入れる。見出しが無ければ全体を説明文にする。
+ */
+function buildBroadcastEmbed(body) {
+  const lines = String(body).split('\n');
+  let title = null;
+  if (/^#\s+/.test(lines[0] || '')) {
+    title = lines[0].replace(/^#\s+/, '').trim().slice(0, 256);
+    lines.shift();
+    while (lines.length && lines[0].trim() === '') lines.shift();
+  }
+  const embed = new EmbedBuilder()
+    .setColor(0x0E7A5C)
+    .setDescription(lines.join('\n').trim().slice(0, 4096) || '　')
+    .setFooter({ text: 'うゆゆBot' })
+    .setTimestamp();
+  if (title) embed.setTitle(title);
+  return embed;
+}
+
 async function fireEntry(client, entry) {
   const results = [];
   for (const guildId of entry.guildIds) {
@@ -146,7 +168,7 @@ async function fireEntry(client, entry) {
     }
     try {
       const owner = await client.users.fetch(guild.ownerId);
-      await owner.send(entry.body);
+      await owner.send({ embeds: [buildBroadcastEmbed(entry.body)] });
       results.push({ guildId, name: guild.name, ok: true });
     } catch {
       results.push({ guildId, name: guild.name, ok: false });
@@ -197,6 +219,7 @@ module.exports = {
   queueBroadcast,
   takeDueEntries,
   fireEntry,
+  buildBroadcastEmbed,
   startScheduler,
   store: st,
   setSaveHandler: st.setSaveHandler,
