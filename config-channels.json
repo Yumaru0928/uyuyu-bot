@@ -1,6 +1,5 @@
 {
   "1507782198391210165": {
-    "deleteLogChannel": "1551086506742120580",
     "disableAutoReact": [],
     "honeypot": {
       "punishment": "ban",
@@ -18,7 +17,8 @@
         "channelId": "1508046472602587158",
         "roleId": null
       }
-    ]
+    ],
+    "deleteLogChannel": "1551086506742120580"
   },
   "1557756857332932608": {
     "memberLogChannel": "1557756858704466072",
@@ -31,16 +31,7 @@
       "honeypotChannel": "1569191012491071631"
     },
     "babanukiChannel": "1558496949169299590",
-    "notifications": [
-      {
-        "id": "1d509154",
-        "platform": "youtube",
-        "targetId": "UCjKHfzc1IWb4_M5IvR_9jhQ",
-        "targetName": "何屋未来 / なにやみらい",
-        "channelId": "1558496949169299590",
-        "roleId": null
-      }
-    ]
+    "notifications": []
   },
   "1526139098291769447": {
     "disableAutoReact": [
